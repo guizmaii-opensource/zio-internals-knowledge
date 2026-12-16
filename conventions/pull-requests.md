@@ -49,7 +49,8 @@ Source: zio/zio#11770 (2026-12-14).
   say what happens in each case and why.
 - When a later measurement contradicts the description, correct the description and say why the first number was
   wrong (see the `bufferSliding` story in [benchmarks](benchmarks.md)).
-- Never mention AI tools or assistants: not in commits, titles, descriptions, comments, code or docs.
+- Commits and PRs carry the author's name only: no tool attribution, no "generated with" footers, no extra
+  co-author trailers.
 
 ## Watch CI on every PR you open
 

@@ -11,7 +11,8 @@ A correctness-first review of the batch of performance PRs, before asking mainta
   acquisition is uninterruptible: a waiting writer could not be interrupted and kept new readers out forever.
   Lesson: [`acquireRelease` and waiting](../zio-core/stm-and-locks.md).
 - **#11771, `Schedule`:** returning `Exit.succeed` from combinators made user functions run while a step was built,
-  for user schedules whose `step` returns an `Exit`. Lesson: [`Exit` and eager evaluation](../zio-core/exit-and-eager-evaluation.md).
+  for user schedules whose `step` returns an `Exit`. Lesson:
+  [`Exit` and eager evaluation](../zio-core/exit-and-eager-evaluation.md).
 - **#11770, MiMa:** the filter `zio.Chunk#*Array` hid breaks of a public method. Lesson:
   [MiMa filters](../build-and-ci/build-and-mima.md).
 - **#11733, #11773, #11775, #11748:** `var`s boxed by local `def`s and by-name arguments, several introduced by
