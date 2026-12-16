@@ -1,0 +1,60 @@
+# zio-test internals
+
+## Why a test suite can be slow
+
+The framework's own overhead is small: about 40 to 90 µs per test on 2.1.27, with a flat profile. A slow suite is
+usually the default parallelism, `ParallelN(4)`: at most four tests run at once, so tests that mostly wait (sleeps,
+I/O, timeouts) queue behind each other. `TestAspect.parallel` on the spec lifts the cap.
+
+## Per-test and per-event work
+
+zio-test does bookkeeping for every test and every execution event, so allocations there scale with the size of
+the suite (#11729):
+
+- small Scala maps (`Map1`–`Map4`) compare keys linearly with `equals`, so an allocating `equals`
+  (`TestAnnotation.equals` built two tuples) runs once per stored key on every lookup that misses;
+- events that change nothing (`TestStarted`, `SectionStart`, `SectionEnd`, `TopLevelFlush`) should not rebuild the
+  summary;
+- `Summary.add` copied all accumulated failure details on every event: an O(n²) report;
+- every `ExecutionEvent` already holds its `labels` in order; don't reverse `labelsReversed` again in each renderer.
+
+## Assertions
+
+- `TestArrow`'s run loop calls all seven `TestTrace.with*` methods for every `Meta` node. A `with*` given `None`
+  must return the trace itself, not deep-copy it: `withCompleteCode(None)` is not a no-op when a nested node has a
+  complete code (it wipes it), so it may only short-circuit when no node has one (#11743).
+- Failure messages are only read when a failure is rendered, so build them lazily: `ErrorMessage.pretty` and the
+  classic `equalTo`'s `diffProduct` ran for every passing assertion. #11744 adds a private `ErrorMessage.Suspended`.
+  - It is a `case class`, like the other cases, so that Scala 3 still derives `Mirror.Sum` for `ErrorMessage`, and
+    MiMa stays clean on Scala 3.
+  - Two suspended messages are equal only if they share the same thunk. Nothing in zio-test compares messages.
+  - Behaviour change: an assertion on a value whose `toString` throws used to die even when it passed.
+
+## Rendering
+
+- Build output with one `StringBuilder` instead of `foldLeft("")(_ + _)`, `" " * n + s` and `mkString` (#11749).
+- Render each assertion result once and reuse it for the streaming output and the summary.
+- `IntelliJRenderer.escape` ran six `replaceAll`s, each compiling a regex: escape in one pass, and return a string
+  with nothing to escape as it is.
+- `Line.optimized` merged adjacent fragments with the same style, but `Bold`, `Underlined` and `Ansi` render from the
+  fragment they wrap, so merging two bold `"c"` rendered one `"c"`. Wrapping styles must never be merged.
+- A `lazy val` cannot implement an abstract `val` in Scala 3: making `ExecutionEvent.labels` lazy needs the trait's
+  member to become a `def`, a source change (no longer a stable identifier). That needs a maintainer decision.
+
+## The JUnit engine
+
+`ZIOTestClassRunner` called `findByUniqueId`, which walks the whole descriptor tree, for every suite, test and event:
+quadratic in the number of tests. Index the descriptors by unique id once per run, after JUnit has pruned the tree.
+
+## Test services
+
+- `TestRandom`: check whether a buffer of fed values is empty before taking the slow path; most tests never feed
+  values (#11745).
+- `TestClock.warningStart`: read the state first, and take the semaphore only while it is still `Start`.
+- `Live.Test#provide` rebuilt the merged environment on every call (behind every `Console.print*` in a test):
+  cache the last pair, keyed by the identity of the input.
+
+## Leftovers
+
+Search for debugging output before pushing: a stray `println("CR: ...")` reached `series/2.x` in zio-test's
+reporting code and had to be removed in its own PR.

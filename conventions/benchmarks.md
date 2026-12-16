@@ -1,0 +1,57 @@
+# Benchmarks
+
+ZIO's benchmarks live in `benchmarks/` and run with sbt-jmh:
+
+```bash
+sbt --client "benchmarks/Jmh/run -f 3 -wi 3 -w 2s -i 4 -r 2s -rf json -rff out.json zio.SomeBenchmark.method"
+```
+
+## Use at least 3 forks for any number you publish
+
+One fork is one JVM, and one JVM can land on a lucky or unlucky JIT decision. Twice a single-fork result reversed when
+re-measured:
+
+| PR | One fork | Three forks |
+|---|---|---|
+| #11748 `utf16Decode` | 48% slower | 15% faster |
+| #11732 `tapSink` | 13% slower | no difference |
+
+Both single-fork flukes passed the "error bars don't overlap" test, so that test alone does not protect you. Measure
+headline numbers, and every slowdown, with 3 forks before a PR is marked ready.
+
+## Make sure every run does the same work
+
+`StreamHandoffBenchmark.bufferSliding` first used `bufferSliding(16)`. A sliding buffer drops elements when the
+consumer falls behind, so how many elements each run processed depended on timing. The PR showed +14% to +24%; with
+a buffer large enough to hold every element, the difference disappeared. The description had to be corrected.
+
+Check, for each benchmark:
+
+- that it processes a fixed amount of work (no dropping, no sampling, no early exit that depends on timing);
+- that the code under test runs at all: a review of ZIO's benchmarks found a `copyToArray` benchmark that copied
+  nothing, `ConcurrentWeakHashSet` lookups that always missed, and a `TReentrantLock` benchmark that created a new
+  lock per invocation (#11715, #11717, #11718, #11719);
+- that the parameter means what its name says (`chunkSize` in a benchmark that `rechunk(1)`s measures the same thing
+  at every size);
+- that the result is consumed (return it, or use a `Blackhole`).
+
+## Make sure the benchmark exercises the changed path
+
+A fold benchmark whose function returns `ZIO.succeed(...)` spends its time in that per-element `flatMap`, so a change
+that speeds up the `Exit` path does not show. Benchmark both shapes when the change targets one of them (#11734).
+
+## Compare like with like
+
+- Run the base branch and the PR back to back, on the same machine, with the same JMH settings. To benchmark the base
+  branch with a benchmark the PR adds, copy the benchmark file into a base checkout.
+- Run one JMH at a time, and don't compile or run tests while it runs: a concurrent sbt build or an IDE's auto-build
+  skews the numbers.
+- Some benchmarks need a bigger thread stack (`-Xss16m`) for their stack-unsafe variants; otherwise they crash
+  rather than measure.
+
+## Report honestly
+
+- Mark a change "within noise" when the error bars overlap, and say so in the table.
+- Report slowdowns, with what was tried to explain them, instead of leaving them out.
+- A benchmark that hangs is a finding, not an annoyance: the `Hub` benchmark that hung on #11746 exposed a lost-wakeup
+  race (see [concurrency](../zio-core/concurrency.md)).

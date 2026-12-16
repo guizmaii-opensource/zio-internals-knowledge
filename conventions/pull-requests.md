@@ -1,0 +1,57 @@
+# Pull requests and git
+
+## One concern per PR
+
+Changes to unrelated areas go in separate PRs, even when they were found together and are the same kind of change.
+"Why grouping the changes on `Cause` and `Schedule` in one PR and not making 2 dedicated PRs?": a reviewer must be able
+to accept one and question the other, and a revert must not take unrelated code with it. #11740 was split, and the
+`Schedule` half became #11771.
+
+Source: zio/zio#11740 (2026-12-14).
+
+## Open PRs as drafts early
+
+Open the PR as a draft as soon as the branch compiles and its tests pass, then keep adding commits: benchmarks,
+description, extra tests. Mark it ready only once the description's numbers have been re-measured (see
+[benchmarks](benchmarks.md)).
+
+## Iterate with new commits; never force-push an open PR
+
+Answer review feedback with new commits on top of the branch. Don't amend and force-push: reviewers lose track of
+what changed since they last looked, and a review in progress breaks. Force-push only when the operation is itself a
+history rewrite that was explicitly asked for (a rebase onto the base branch, for example).
+
+## Stack exactly where asked
+
+When a change has to build on someone else's open PR (for example making the array `Chunk` classes `private[zio]` on
+top of the PR that moves ZIO to Scala 3.9), base the branch on that PR's branch and target the PR at it, not at
+`series/2.x`. "I told you to stack it on top of Kyri's PR, no?": re-read the instruction before choosing a base.
+
+If the upstream branch cannot be pushed to, the PR can still target the upstream PR's branch from a fork.
+
+Source: zio/zio#11770 (2026-12-14).
+
+## Before pushing
+
+- `git status` must be clean after the commit. A `git commit <path>` that names only `core/` leaves the matching test
+  in `core-tests/` behind (it happened on #11722; the test came one commit later).
+- Run `scalafmt` and the covering specs, compile the other Scala versions (2.12, 2.13, 3), and run MiMa when public or
+  `private[zio]` API moves.
+- After pushing, confirm that the fork's branch head is the commit you meant to push.
+
+## Descriptions
+
+- Say what changed, why, and how it was verified. Back every performance claim with a benchmark table: base branch
+  versus PR, same machine, same settings, with error bars. Mark changes whose error bars overlap "within noise",
+  and report slowdowns instead of leaving them out.
+- Explain any claim a reviewer could question. "Results that are already available are consumed in place, which
+  keeps the loop stack safe" drew "what if none are already available?" and "why would they overflow the stack?":
+  say what happens in each case and why.
+- When a later measurement contradicts the description, correct the description and say why the first number was
+  wrong (see the `bufferSliding` story in [benchmarks](benchmarks.md)).
+- Never mention AI tools or assistants: not in commits, titles, descriptions, comments, code or docs.
+
+## Watch CI on every PR you open
+
+A red check is either yours to fix or a known flake to re-run; tell which before doing either (see
+[CI](../build-and-ci/ci.md)). Re-check after every push.

@@ -1,0 +1,77 @@
+# Channels and streams
+
+## `ZStream#flatMap` is a `concatMap`: every chunk pays for it
+
+`ZStream.succeed(x).flatMap(x => ...)` and `ZStream.fromZIO(zio).flatMap(f)` look like one-time setup, but the
+executor re-emits **every chunk** of the inner stream through the `concatMap` layer. Six operators paid for such a
+layer per chunk only to read their by-name parameters once (#11726), and more did it around a `Ref.make` or a buffer
+allocation (#11732).
+
+- To read by-name parameters once per run: `ZStream.suspend` / `ZChannel.suspend`.
+- To run an effect once, then stream: `ZStream.unwrap(zio.map(f))`, a single fold with no per-chunk cost.
+- Keep the layer only where it does something: `acquireReleaseWith(...).flatMap` and `scoped(...).flatMap` hold the
+  scope open.
+
+## Per-pull effects add up
+
+A stream constructor built from combinators can run several effects per pull. `repeatZIO` ran `mapError(Some(_))`,
+`map(Chunk.single)`, a `foldZIO` and a `map`, plus a `Some` and a tuple, per pull, because each `repeatZIO*` variant was
+built on the next. A direct channel loop does one `foldZIO` per pull:
+
+```scala
+ZChannel.suspend {
+  val fa0 = fa
+  lazy val pull: ZChannel[...] = fa0.foldZIO(...)  // refers to loop
+  lazy val loop: ZChannel[...] = ZChannel.unwrap(pull)
+  loop
+}
+```
+
+(The `lazy val`s build the mutually recursive pair once per run; see
+[allocation](../zio-core/allocation-and-boxing.md).)
+
+## Pure per-element operators should loop over the chunk
+
+`mapAccum`, `scan`, `scanReduce`, `zipWithIndex`, `changesWith`, `zipWithNext` used per-element effects or tuples.
+Rewriting them as plain loops over each chunk, with the state in a local `var` passed on to the next channel step
+(as a `val`, see [boxing](../zio-core/allocation-and-boxing.md)), made them several times faster (#11728, #11733).
+User functions must still run at the same point, and once per element.
+
+## Reading from blocking sources
+
+- `fromReader`: allocate the buffer and build the chunk inside the one `attemptBlockingIO` that reads; don't wrap
+  them in separate `ZIO.succeed`s. Each pull needs a new buffer, because the emitted chunk wraps it without copying.
+- `fromIterator`: a plain channel loop (`ZChannel.write(chunk) *> loop`), with `try`/`catch` around `hasNext` and
+  `next` that catches what `ZIO.attempt` would (`case t if nonFatal(t) => ZChannel.fail(t)`). No end-of-stream
+  exception, no `mapError`.
+- Suggested in review, not done yet: `Reader#ready()` tells whether the next read may block; when it returns `true`
+  the read could run without moving to the blocking pool (Kyri, #11726).
+
+## Don't stop early: an empty chunk is not the end
+
+`hexDecode` returned `ZChannel.unit` when it received an empty chunk with no pending digit. That **ends** the
+channel, so every later chunk was silently dropped, and an empty chunk is easy to get after a `filter` (#11747).
+In a channel loop, end only on upstream done; on an empty chunk, read on.
+
+Similarly, an encoder that fills its output buffer must keep coding while the coder reports an overflow, and emit the
+output with the chunk that produced it, instead of holding it back until the next chunk arrives (#11747).
+
+## By-name parameters read in loops
+
+`ZPipeline.splitOn` read its by-name `delimiter` inside the per-element loop, and `splitOn` builds the delimiter
+chunk from a by-name `String`: one array copy per read, 33 evaluations for one short run. Read by-name parameters
+once per run (#11735).
+
+## Copying out of chunks
+
+For an array chunk, copy with one `System.arraycopy` from `offset + position` rather than element by element through
+`Chunk#apply` (`toInputStream` became 4.8× faster on 4 KiB chunks, #11735). Mind the
+[offset bugs](../zio-core/chunk.md) of `Arr.toArray` on `series/2.x`.
+
+## Tests to write for stream operators
+
+- chunk boundaries at every position (characters split across chunks at every byte offset, for codecs);
+- empty chunks in the middle of the stream;
+- `null` elements;
+- an operator applied twice to the same stream value (state must not leak between runs);
+- the number of evaluations of by-name parameters and user functions.

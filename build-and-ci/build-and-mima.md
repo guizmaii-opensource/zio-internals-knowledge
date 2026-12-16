@@ -1,0 +1,60 @@
+# sbt, cross-building and MiMa
+
+## sbt
+
+- Use the thin client: `sbt --client <command>`. It talks to one running server per checkout; run one build at a
+  time per checkout, and never compile while a benchmark runs (see [benchmarks](../conventions/benchmarks.md)).
+- zio/zio on `series/2.x` builds Scala 2.12.21, 2.13.18 and 3.3.x (the LTS line; 3.3.9 at the time of writing).
+  Check `project/BuildHelper.scala` for the current versions. Before pushing, compile main and test code on all
+  three: `sbt --client "++2.12.21; coreTestsJVM/Test/compile; ++3.3.9; coreTestsJVM/Test/compile; ++2.13.18"`.
+- Scala 2.12 is the strictest about warnings in this build (`-Xfatal-warnings`): an unused parameter in a test helper
+  (`def fail[A](a: A) = throw error`) fails the 2.12 build only.
+- Shared code compiles for JVM, Scala.js and Native. A JDK method that exists on the JVM (for example
+  `String#isBlank`, JDK 11) must also exist in the Scala.js and Scala Native Java libraries; compile `testJS` and
+  `testNative` targets when using one.
+- `sbt --client "testOnly zio.SomeSpec -- -t \"part of a test name\""` runs matching tests only.
+
+## MiMa
+
+MiMa checks binary compatibility against the last release (`mimaPreviousArtifacts`). It needs that release on Maven
+Central: right after a release, or when a release failed to publish, every PR's MiMa job fails until the artifacts
+are there.
+
+### `private[zio]` is public in bytecode
+
+Making a public class `private[zio]` keeps already compiled code working, but MiMa reports each such class as
+`ClassNoLongerCheckedProblem` (19 problems for the nine array chunk classes), and from then on stops checking them.
+
+- An `exclude[Problem]("...")` filter silences the problem **and** stops checking. Filters are patterns, and they
+  can match more than intended: `exclude[Problem]("zio.Chunk#*Array")` also matched the public method
+  `zio.Chunk#ChunkIterator.fromArray`, so a deliberate break of it passed MiMa.
+- MiMa 1.2.x can instead keep checking such classes:
+
+  ```scala
+  mimaBinaryApi ++= {
+    if (name.value == "zio")
+      Seq(
+        BinaryApi.keep[ClassNoLongerCheckedProblem]("zio.Chunk$Arr"),
+        BinaryApi.keep[ClassNoLongerCheckedProblem]("zio.Chunk$*Array"),
+        BinaryApi.keep[ClassNoLongerCheckedProblem]("zio.Chunk$*Array$")
+      )
+    else Nil
+  },
+  ```
+
+**Rule:** after adding a filter, prove it is not too broad: break a nearby public API on purpose and check that MiMa
+still fails (#11770).
+
+### Case classes and Scala 3
+
+On Scala 3, turning a `case class` in a sealed hierarchy into a plain class changes the derived `Mirror.Sum` and
+breaks binary compatibility. Keep new private subtypes of such hierarchies `case class`es (`ErrorMessage.Suspended`,
+#11744).
+
+## Release pitfalls
+
+- A project aggregated into `root` gets published by `+publishSigned`, and cross-built with the root's Scala versions:
+  the v2.1.28 release failed because `zio-examples/scala-js` was aggregated and pinned another Scala 3 version.
+  Example projects are now built by their own CI job and not aggregated (#11716, #11720).
+- When a release job fails after the tag is pushed, check what was actually uploaded to Maven Central before deciding
+  to re-tag.

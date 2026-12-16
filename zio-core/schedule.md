@@ -1,0 +1,27 @@
+# `Schedule`
+
+A `Schedule` is a `step(now, in, state): ZIO[Env, Nothing, (State, Out, Decision)]` plus combinators. Built-in
+schedules and most combinators are pure, so allocating less per step is mostly about not wrapping pure results in
+effects.
+
+## Returning `Exit.succeed` from steps
+
+#11771 made the built-in steps and combinators return `Exit.succeed(...)` instead of `ZIO.succeed(...)`, and `map`
+steps with `Exit#map`. Correct for the built-in schedules, but a user-defined schedule can return an `Exit` from its
+own `step`. Then:
+
+- `step.map(f)` runs `f` while the step is built (fixed with `Schedule.mapStep`, which keeps `ZIO.succeed(f(...))`
+  for such a step);
+- `&&`, `andThenEither`, `checkZIO`, `delays`, `ensuring`, `foldZIO`, `forever`, `modifyDelayZIO` combine two
+  `Exit`s into an `Exit`, so the effectful combinators on top of them (`mapZIO`, `checkZIO`, `foldZIO`) ran their
+  functions at build time, and `Schedule#run` threw instead of dying. Fixed with `Schedule.suspendIfExit` before
+  every such `flatMap`.
+
+See [`Exit` and eager evaluation](exit-and-eager-evaluation.md) for the general rule, and `ScheduleSpec`'s
+"combinators of pure functions" suite for the tests: a leaf schedule whose `step` returns `Exit.succeed`, counted
+calls, and throwing functions that must make the run die.
+
+## Deep chains
+
+Chains of thousands of `map`, `whileOutput` or `andThen` must stay stack safe; the reviewer's checks repeated each
+3,000 times passed on both the base branch and the PR. Re-run them when changing how steps compose.

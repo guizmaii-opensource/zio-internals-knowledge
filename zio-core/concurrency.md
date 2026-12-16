@@ -1,0 +1,34 @@
+# Queues, hubs and concurrency
+
+## Never use a concurrent collection's size as a fast path
+
+`Hub`'s `unsafeCompleteSubscribers` returned early when `subscribers.isEmpty`. The subscribers are a
+`ConcurrentHashMap`-based set, whose size is maintained by counters that can lag behind the entries, so `isEmpty` could
+say "empty" while a subscriber had just been added. That subscriber never got woken: the hub benchmark on #11746
+hung, three times, on the unbounded hub. Removing the early return fixed it.
+
+**Rule:** a concurrent collection's `size` and `isEmpty` are estimates. Don't use them to skip work that a
+concurrent writer depends on; iterate (an empty iteration is cheap) or use a structure built for the check.
+
+## Flaky tests: fix the timing in the test, not the code
+
+Three CI flakes, three times the same root cause: a test that assumed the scheduler would do something within a
+few milliseconds of real time.
+
+- `OneShotSpec` (#11723): `tryGet(20L)` expected the value set by a fiber that sleeps 10 ms. On a loaded runner
+  20 ms is not enough. Waiting up to 10 seconds costs nothing (`tryGet` returns as soon as the value is set) and only
+  a stalled scheduler can fail it now.
+- `ZIOSpecJVM` race test (#11725): "interrupt, sleep 2 ms, then release". `interruptFork` only queues the signal; the
+  test now waits for an `onInterrupt` finalizer of the race, which can only run after the children were signalled.
+- `TestClockSpecJVM` (#11724): `TestClock.adjust` moves past a sleep once every fiber of the test is suspended, and
+  only waits about 2 ms for a woken sleeper to register its next sleep. Tasks run by `asScheduledExecutorService`
+  run on executor threads the clock cannot see. The tests now advance one registered sleep at a time.
+
+**Rule:** in a test, replace "sleep N ms and hope" with waiting for a signal that proves the state you need
+(a promise, a finalizer, a registered sleep). Use generous timeouts for things that complete as soon as they can.
+Check a fix with `nonFlaky(1000)` or more, locally, and don't keep that in the committed test.
+
+## Before blaming the code, reproduce
+
+`OneShot` itself was fine. Read the failing assertion, find which party was late, and reproduce under load (for
+example `nonFlaky(3000)`) before changing anything in `core`.

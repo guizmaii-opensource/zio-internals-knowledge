@@ -1,0 +1,63 @@
+# `Exit` and eager evaluation
+
+`Exit[E, A]` is a `ZIO[Any, E, A]`, and it overrides `flatMap` and `map` to run **immediately**:
+
+```scala
+// series/2.x, ZIO.scala, in Exit
+override final def flatMap[R1, E1 >: E, B](k: A => ZIO[R1, E1, B])(implicit trace: Trace): ZIO[R1, E1, B] =
+  self match {
+    case s: Success[A] => k(s.value)
+    case e             => e.asInstanceOf[Exit[E, Nothing]]
+  }
+```
+
+That makes `Exit` a cheap way to return an already-known result, and a source of three kinds of bugs.
+
+## 1. User code runs when the effect is built, not when it runs
+
+If a combinator does `step.flatMap(f)` and `step` is an `Exit`, `f` runs right there. If `f` throws, the exception
+escapes from the method that builds the effect, instead of becoming a defect when the effect runs; and if the effect
+is run twice, `f` ran once.
+
+In `Schedule`, replacing `ZIO.succeed((s, out, decision))` with `Exit.succeed(...)` in the built-in combinators was
+correct for the built-in schedules, but a **user-defined** schedule whose `step` returns an `Exit` then made the
+combined step an `Exit` too, and `mapZIO`, `checkZIO`, `foldZIO` and `modifyDelayZIO` on top of it ran their functions
+while the step was being built; a throw escaped from `run(...)`. Fix (#11771): suspend a step that is an `Exit` before
+`flatMap`ping it:
+
+```scala
+private def suspendIfExit[Env, A](step: ZIO[Env, Nothing, A])(implicit trace: Trace): ZIO[Env, Nothing, A] =
+  if (step.isInstanceOf[Exit[_, _]]) ZIO.suspendSucceed(step)
+  else step
+```
+
+and, for `map`, keep `ZIO.succeed(f(...))` for such a step (`Schedule.mapStep`).
+
+**Rule:** when you replace `ZIO.succeed` with `Exit.succeed` in a combinator that also calls a user function, ask
+what happens when the input effect is itself an `Exit`. Test it with a hand-written instance whose method returns an
+`Exit`: count the calls to the user function before and after running the effect, and check that a throwing
+function makes the effect die rather than the builder throw.
+
+## 2. Recursion through `Exit#flatMap` is not stack safe
+
+The fiber runtime trampolines `flatMap` chains, but `Exit#flatMap` is a plain method call. A fold that does
+`f(z, a).flatMap(z2 => loop(...))` per element recurses on the JVM stack when `f` returns an `Exit`:
+`ZSink.foldZIO` and `foldLeftZIO` threw `StackOverflowError` on a single chunk of 100,000 elements (#11734).
+
+Fix: consume results that are already an `Exit` in a loop, and fall back to `flatMap` only for a result that is
+not; that one goes through the runtime, which unwinds the stack.
+
+```scala
+var result = f(z, a)
+while (result.isInstanceOf[Exit[_, _]] && hasMore) { ... result = f(nextZ, next) }
+// not an Exit: let the runtime run it
+result.flatMap(z2 => continue(z2))
+```
+
+If none of the results is an `Exit`, every step goes through `flatMap` and the runtime, which is stack safe as it
+always was.
+
+## 3. A thrown exception is a defect only inside an effect
+
+`ZIO.succeed(f(x))` turns a throw from `f` into a defect when the effect runs. `Exit.succeed(f(x))` evaluates `f(x)`
+in the caller. Only use `Exit.succeed` around values that are already computed, or around code that cannot throw.

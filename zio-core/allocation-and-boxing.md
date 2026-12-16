@@ -1,0 +1,71 @@
+# Allocation and boxing
+
+Most of ZIO's performance work is removing allocations on hot paths: per element, per chunk, per pull, per fiber
+step. These are the allocations that hide in innocent-looking Scala.
+
+## A `var` read by a closure, a local `def` or a by-name argument is boxed
+
+Scala compiles a local `var` captured by a lambda, a local `def`, or a by-name argument into a heap cell
+(`scala.runtime.ObjectRef`, `IntRef`, `LongRef`, `CharRef`, ...). That is one allocation every time the enclosing
+method runs, and an indirection on every access.
+
+The trap in ZIO code is `ZChannel#*>`, which takes its argument **by name**:
+
+```scala
+// Boxes `prev` into an ObjectRef on every chunk
+var prev: In = ...
+ZChannel.write(out) *> writer(prev)
+
+// No box: copy the var into a val first
+val last = prev
+ZChannel.write(out) *> writer(last)
+```
+
+Same with a "named check" written as a local `def` that reads the var:
+
+```scala
+// Boxes `result`
+def noMatchYet: Boolean = result.asInstanceOf[AnyRef] eq NoValue
+
+// No box: pass the value
+def isNoMatch(value: Any): Boolean = value.asInstanceOf[AnyRef] eq NoValue
+```
+
+And with string interpolation inside a by-name argument: `ZChannel.fail(EncodingException(s"... '$badCh'"))` boxed
+`badCh` on every chunk, not only on errors, until it was copied into a `val` inside the error branch.
+
+Found in: zio/zio#11733 (`changesWith`, `changesWithZIO`, `collectZIO`), #11773 (`zipWithNext`,
+`zipWithPreviousAndNext`), #11775 (`mapEitherChunked`), #11748 (`hexDecode`). Several of these were introduced by our
+own readability changes and caught only by a review that read the bytecode.
+
+## Check the bytecode
+
+```bash
+javap -c -p -cp core/jvm/target/scala-2.13/classes 'zio.stream.ZPipeline$' | grep -E 'runtime/[A-Za-z]+Ref'
+```
+
+Compare the count with the base branch's: any new `*Ref` in a method you touched is a new allocation. Do it before
+pushing any change to a hot path, including renames and readability changes.
+
+## `lazy val` costs a `LazyRef`
+
+A local `lazy val` allocates a `scala.runtime.LazyRef` and goes through an initialisation check on every read. It is
+fine once per stream construction (mutually recursive `pull` and `loop` channels need it), not in a per-element path.
+
+## `Option` and tuples on hot paths
+
+- `PartialFunction#lift` returns a function that allocates a `Some` only when the partial function matches. Create it
+  once, outside the loop (`val lifted = f.lift`), rather than calling `f.lift(x)` per element. A shared sentinel with
+  `applyOrElse` saves the `Some` too, but was judged not worth the readability cost in `Cause#find` (see
+  [sentinels](sentinels.md)).
+- `map.get(key).fold(default)(...)` allocates a `Some` per hit; `map.getOrElse(key, default)` does not.
+- A fold step returning `(state, output)` allocates a tuple per element; a pure loop with local `var`s doesn't.
+
+## Pure code doesn't need an effect
+
+`ZIO.succeed(f(x))` per element where the caller can loop directly costs a `flatMap` node, a closure and an `Exit`
+per element. Several stream operators (`mapAccum`, `scan`, `zipWithIndex`, `changesWith`) were made faster by turning
+per-element effects into plain loops over the chunk (#11728, #11733).
+
+When an effectful API has to return something, `Exit.succeed(...)` or `Exit.unit` is cheaper than `ZIO.succeed(...)`,
+but read [`Exit` and eager evaluation](exit-and-eager-evaluation.md) first: an `Exit` changes when code runs.
