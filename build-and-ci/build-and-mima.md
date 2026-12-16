@@ -51,6 +51,17 @@ On Scala 3, turning a `case class` in a sealed hierarchy into a plain class chan
 breaks binary compatibility. Keep new private subtypes of such hierarchies `case class`es (`ErrorMessage.Suspended`,
 #11744).
 
+### `private[zio]` is API too
+
+Other zio-* libraries use `private[zio]` members, and may inline them. Deprecate such members rather than removing
+them, and don't change their signatures (#9792, #10042). Making a parameter by-name breaks binary and source
+compatibility (#8313).
+
+### The oldest JDK
+
+Compile for the oldest supported JDK with `-release` (`BuildHelper.JdkReleaseVersion`; #8760, #8780), and use only
+APIs that exist on every Scala version the build targets (#9900).
+
 ## Release pitfalls
 
 - A project aggregated into `root` gets published by `+publishSigned`, and cross-built with the root's Scala versions:

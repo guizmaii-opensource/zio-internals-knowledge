@@ -61,3 +61,12 @@ always was.
 
 `ZIO.succeed(f(x))` turns a throw from `f` into a defect when the effect runs. `Exit.succeed(f(x))` evaluates `f(x)`
 in the caller. Only use `Exit.succeed` around values that are already computed, or around code that cannot throw.
+
+## Related rules from past reviews
+
+- Kyri first raised this on #9360: `Exit.succeed("x").map(println(_))` prints at once, so `Exit.emptyChunk` may
+  replace `ZIO.succeed(Chunk.empty)` only inside an effect that is already suspended.
+- `ZIO.failCause` adds the stack trace, log spans and log annotations to the `Cause`; `Exit.failCause` doesn't. Keep
+  `ZIO.fail*` where users see the failure (#10061).
+- Keep `ZIO.succeed` for side effects even when the parameter is by-name, as in `onInterrupt` (#10094, fixed in
+  #10126).

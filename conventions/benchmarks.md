@@ -55,3 +55,8 @@ that speeds up the `Exit` path does not show. Benchmark both shapes when the cha
 - Report slowdowns, with what was tried to explain them, instead of leaving them out.
 - A benchmark that hangs is a finding, not an annoyance: the `Hub` benchmark that hung on #11746 exposed a lost-wakeup
   race (see [concurrency](../zio-core/concurrency.md)).
+
+## Attach the numbers
+
+Attach the JMH JSON results to the PR; hearnadam reads them with jmh.morethan.io (#9407). Performance PRs without
+numbers get closed until they have some (#9482, #9589).

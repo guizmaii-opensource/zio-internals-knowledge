@@ -75,3 +75,10 @@ For an array chunk, copy with one `System.arraycopy` from `offset + position` ra
 - `null` elements;
 - an operator applied twice to the same stream value (state must not leak between runs);
 - the number of evaluations of by-name parameters and user functions.
+
+## From past reviews
+
+- Pass empty chunks to the user's function rather than skipping them (#9775). (Not the same as ending the stream on
+  an empty chunk, above, which is always a bug.)
+- A stream constructor must suspend by itself (`unfoldChunkZIO`, #10060; `repeatZIOChunkOption`, #10085).
+- A per-chunk operator can shortcut `chunk.size == 1` (#9757).

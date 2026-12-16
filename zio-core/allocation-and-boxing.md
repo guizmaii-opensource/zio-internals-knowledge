@@ -69,3 +69,17 @@ per-element effects into plain loops over the chunk (#11728, #11733).
 
 When an effectful API has to return something, `Exit.succeed(...)` or `Exit.unit` is cheaper than `ZIO.succeed(...)`,
 but read [`Exit` and eager evaluation](exit-and-eager-evaluation.md) first: an `Exit` changes when code runs.
+
+## More hidden costs, from past reviews
+
+- A tuple or a `Function3` boxes primitives. `Function1` and `Function2` are specialised for some primitive types
+  (`Double => Unit` is), so return a small final class instead of a tuple (#9416), and keep runtime callbacks to two
+  parameters (#10042, #10044).
+- An `=` binding in a `for` comprehension adds a `map` and a tuple: compute pure values as local `val`s before it
+  (#9383).
+- Don't build a tuple only to match on it; nest the matches (#8746, #8748).
+- `@inline` is ignored by Scala 3 (#9393, #10058). `private[this]` avoids an accessor method in Scala 2 (#9762).
+- Use named classes rather than anonymous ones on runtime paths: stack traces and profiles become readable
+  (#8779, #9763).
+
+See [past reviews](../reviews/past-reviews.md#performance-and-allocation) for the details.

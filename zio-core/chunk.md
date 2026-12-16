@@ -36,3 +36,8 @@ ZIO ecosystem libraries (zio-http, zio-json, the sttp ZIO backend, ...) for dire
 
 Binary compatibility is a separate question, see [MiMa](../build-and-ci/build-and-mima.md): `private[zio]` is
 public in bytecode, so already compiled code keeps working.
+
+## From past reviews
+
+- `Chunk#hashCode` must equal the hash code of any `Seq` with the same elements; test it against a `List` (#10067).
+- A specialised override such as `BitChunk*#foreach` needs its own tests, and proof that it is faster (#10257).

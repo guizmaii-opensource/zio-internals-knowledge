@@ -9,6 +9,11 @@ to accept one and question the other, and a revert must not take unrelated code 
 
 Source: zio/zio#11740 (2026-12-14).
 
+## Keep the diff to what the PR is about
+
+No cosmetic renames, and optimise methods in place rather than moving them, so `git blame` stays useful (#10082,
+#10083). Make the title match the change.
+
 ## Open PRs as drafts early
 
 Open the PR as a draft as soon as the branch compiles and its tests pass, then keep adding commits: benchmarks,
@@ -51,6 +56,14 @@ Source: zio/zio#11770 (2026-12-14).
   wrong (see the `bufferSliding` story in [benchmarks](benchmarks.md)).
 - Commits and PRs carry the author's name only: no tool attribution, no "generated with" footers, no extra
   co-author trailers.
+
+## Check every factual claim
+
+#10257's description named the wrong upstream Scala change and version. Verify each reference before posting.
+
+## Keep PRs moving
+
+Idle PRs get closed "to clean up the queue": answer reviews promptly (#9482, #9791).
 
 ## Watch CI on every PR you open
 

@@ -36,3 +36,10 @@ allocation for simpler code, since `find` is not a hot method. On #11728 he aske
 `scanReduce` (it doesn't, see above), and on #11729 whether `TestAnnotationMap.get` needed a sentinel at all.
 
 Not settled yet: update this page with the decision.
+
+## Earlier positions
+
+- No `null` in a `Ref` either: Kyri asked for an `AtomicReference` instead of a `Ref` holding `null` in
+  `mergeAllWith` (#9383).
+- On #10068, hearnadam pointed out that a user function can return `null`, and preferred a dedicated marker object
+  to spreading `Exit.null`.

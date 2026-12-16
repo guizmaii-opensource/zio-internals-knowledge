@@ -113,6 +113,10 @@ Source: zio/zio#11726, `fromIterator` (2026-12-13).
 When matching on a sealed hierarchy (for example `ExecutionEvent` in zio-test's `buildSummary`), list every case
 instead of ending with `case _ =>`, so that adding a case makes the compiler point at the match.
 
+In hot code, Kyri suggests the opposite: end with `case _ =>`, because without a wildcard the compiler still emits a
+`MatchError` branch, which makes the method bigger for the JIT (#10082, not settled). Ask which one a maintainer
+wants when the match is on a hot path.
+
 Source: zio/zio#11729.
 
 ## Comments
@@ -122,3 +126,7 @@ Source: zio/zio#11729.
 - Keep scaladoc and test names in plain present tense, without "should".
 - Proofread comments, test names and PR descriptions before pushing; a dedicated proofreading pass on a batch of PRs
   found wording problems in 14 of them.
+
+## Named classes
+
+Use named classes, not anonymous ones, for readable stack traces and profiles (#8779, #9763).

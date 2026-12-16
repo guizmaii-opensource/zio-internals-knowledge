@@ -32,3 +32,8 @@ Check a fix with `nonFlaky(1000)` or more, locally, and don't keep that in the c
 
 `OneShot` itself was fine. Read the failing assertion, find which party was late, and reproduce under load (for
 example `nonFlaky(3000)`) before changing anything in `core`.
+
+## Waiting must suspend, not poll
+
+A waiting operation must suspend on a promise (`take`), never loop on `takeUpTo` or `poll`: #9768 turned
+`takeBetween` into a busy loop.

@@ -48,4 +48,5 @@ be checked and, if it turns out wrong, corrected.
 ### Reviews
 
 - [Review log](reviews/review-log.md): review comments we agreed with, one entry each, with the lesson.
+- [Past reviews](reviews/past-reviews.md): lessons from maintainer reviews of our PRs, 2023 to 2026, by topic.
 - [Maintainer preferences](reviews/maintainer-preferences.md): what each maintainer tends to ask for.
