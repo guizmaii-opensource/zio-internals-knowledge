@@ -12,14 +12,15 @@ final case class ByteArray(array: Array[Byte], offset: Int, override val length:
 The chunk is `array[offset until offset + length]`. ZIO itself always builds them with `offset = 0`, and slicing goes
 through `Chunk.Slice`, so the `offset` field is non-zero only when someone builds the case class directly.
 
-On `series/2.x`, several `Arr` operations ignore `offset`: `toArray(srcPos, ...)`, `foreach` and `iterator` read from
-index 0. `foreach` and `iterator` ignore `length` too: they walk the whole array. So even `CharArray(buf, 0, n)` with
-`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. The fix in 907806f8e (#11785, below)
-covers both.
+On `series/2.x`, several `Arr` operations ignore `offset`. This is documented behaviour, not a bug: the scaladoc of each
+class says so since #11520 (Milad Khajavi, 2026-11-27). Present a change to it as lifting a documented limitation. The
+operations: `toArray(srcPos, ...)`, `foreach` and `iterator` read from index 0. `foreach` and `iterator` ignore `length`
+too: they walk the whole array. So even `CharArray(buf, 0, n)` with `n < buf.length` is unsafe there, as it would emit
+the stale elements past `n`. The change in 907806f8e (#11785, below) covers both.
 
-Code that pattern-matches on these classes and trusts the other operations inherits the bug: in our PRs, `hexDecode`
-(#11748) rejected valid input, and the folds and `foreachWhile` (#11734) read the wrong elements from an updated
-chunk, for chunks built with a non-zero offset.
+Code that pattern-matches on these classes and trusts the other operations inherits the limitation: in our PRs,
+`hexDecode` (#11748) rejected valid input, and the folds and `foreachWhile` (#11734) read the wrong elements from an
+updated chunk, for chunks built with a non-zero offset.
 
 Decisions so far:
 

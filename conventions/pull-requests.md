@@ -79,6 +79,9 @@ Source: zio/zio#11770 (2026-12-14).
 
 #10257's description named the wrong upstream Scala change and version. Verify each reference before posting.
 
+Before calling behaviour a bug, read the scaladoc and `git blame` the lines: it may be documented, as the array chunk
+offset limitation was (#11520). #11785 first called it a bug and was reworded to "lifts a documented limitation".
+
 ## Keep PRs moving
 
 Idle PRs get closed "to clean up the queue": answer reviews promptly (#9482, #9791).
