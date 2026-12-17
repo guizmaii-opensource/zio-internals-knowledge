@@ -54,6 +54,11 @@ The cost is in how often the loop pushes:
 - `firstLeaf` must return the first leaf in `find` order. A left child without sub-causes can still be checked on the
   spot, and a right leaf of another kind, or `Empty`, can be dropped instead of pushed; a right leaf of the wanted
   kind must stay on the stack, in case the left subtree holds none. That version allocated nothing, but measured
-  `failureOrCauseFail` 52% slower (796M → 379M ops/s), most likely because the bigger loop stopped being inlined into
-  its callers. An alternating A/B rerun is checking that result (2026-12-17); see
+  `failureOrCauseFail` 53% slower (790M → 369M ops/s in an alternating A/B, two rounds of 3 forks), and
+  `failureOrCauseFailThenDie` and `failureOrCauseLeftNested` 12% slower, while `isDieFailThenDie` gained 25%.
+  `-XX:+PrintInlining` shows why: the loop grew from 224 to 358 bytes of bytecode, past `FreqInlineSize` (325), and
+  HotSpot logged "hot method too big" instead of inlining it into `failureOrCause`. See
   [allocation](allocation-and-boxing.md#fewer-allocations-can-still-be-slower-watch-the-method-size).
+- In `isInterruptedOnly`, testing `isFailOrDie` on both children before `hasSubCauses`, in the order of the match,
+  reads better but measured 26% to 32% slower on causes made only of `Interrupt`s (387M → 286M and 300M → 205M ops/s,
+  same A/B): the loop then tests every leaf child twice.
