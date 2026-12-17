@@ -15,7 +15,7 @@ Asks for:
 
 - **Evidence that an optimisation matters.** How often a fast path fires (#9393), whether the optimised method is
   used at all (#9480), and which real program needs it (#10092). He accepts a little allocation for simpler code in
-  methods that are not hot (#11731).
+  methods that are not hot (#11731). We disagree when the method is public: users may call it on their hot path.
 - **A test that pins an optimisation** or a property the change relies on (#9388, #10067), and tests for specialised
   overrides (#10257).
 - **Binary compatibility, `private[zio]` included.** Deprecate instead of removing (#9792); when an internal case class

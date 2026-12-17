@@ -29,9 +29,9 @@ private[zio] object NoValue
 
 ## Decision: one shared `NoValue`, not one marker per use
 
-Reviewing #11731, Kyri objected to sharing one `NoValue` across many operators: "These kinds of markers are meant to
-be used in a single place only. We're bound to end up passing it somewhere that also has the same handling if we go
-down this path."
+Reviewing #11731 ([comment][kyri-find]), Kyri objected to sharing one `NoValue` across many operators: "These
+kinds of markers are meant to be used in a single place only. We're bound to end up passing it somewhere that also
+has the same handling if we go down this path."
 
 We disagree, and keep a single `private[zio] object NoValue`. Don't create one marker per operator.
 
@@ -50,9 +50,14 @@ We disagree, and keep a single `private[zio] object NoValue`. Don't create one m
 - One marker per operator means many near-identical objects, and a reader has to check each one is private and
   unique.
 
-Kyri's other points on those PRs stand on their own and are judged separately: whether a sentinel is needed at all
-where the method is not hot (`Cause#find`: hoist `val lifted = f.lift` out of the loop; `TestAnnotationMap.get`),
-and `null` not working for `scanReduce` (see above).
+We also keep the sentinel where Kyri called the method "not really a hot method": `Cause#find`
+([comment][kyri-find]) and `TestAnnotationMap.get` ([comment][kyri-annotation-get]). Not hot inside ZIO doesn't mean
+not hot: these are public methods, and their cost is paid on the users' paths, which we can't see. `Cause#find`
+backs `isInterrupted`, `failureOption`, `dieOption`, `failureTraceOption` and `interruptOption`, which applications
+call in error handling, retries, logging and HTTP middleware, once per failure. Hoisting `f.lift` out of the loop
+still allocates one lifted function per call, where the sentinel allocates nothing.
+
+`null` still doesn't work for `scanReduce` ([comment][kyri-null]): see above.
 
 ## Earlier positions
 
@@ -60,3 +65,7 @@ and `null` not working for `scanReduce` (see above).
   `mergeAllWith` (#9383).
 - On #10068, hearnadam pointed out that a user function can return `null`, and preferred a dedicated marker object
   to spreading `Exit.null`.
+
+[kyri-find]: https://github.com/zio/zio/pull/11731#discussion_r4929943239
+[kyri-annotation-get]: https://github.com/zio/zio/pull/11729#discussion_r4929607820
+[kyri-null]: https://github.com/zio/zio/pull/11728#discussion_r4929354570

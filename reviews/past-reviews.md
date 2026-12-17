@@ -247,6 +247,9 @@ Source: zio/zio#10067 (kyri-petrou), #10108 (plokhotnyuk).
   "What use-case do you have in mind where `ZIO#interrupt` is used in the hotpath?" (#10092, kyri-petrou).
 - `FiberId#isNone` had no caller outside its file, so a faster but less safe version was not worth it (#8746,
   ghostdogpr).
+- "Used" means used by applications too, not only by ZIO itself. A public method that ZIO rarely calls can still be
+  on a user's hot path (error handling, retries, middleware), so "not hot in ZIO" is not enough to skip an
+  optimisation there. We hold this against the "not really a hot method" argument on `Cause#find` (#11731).
 
 ### Benchmarks come with the PR
 
