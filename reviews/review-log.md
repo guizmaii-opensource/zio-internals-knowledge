@@ -41,16 +41,16 @@ Every comment got a reply in its own thread, posted after the matching commit wa
 
 | Comment | Outcome |
 |---|---|
-| [#11726 `Reader#ready()`](https://github.com/zio/zio/pull/11726#discussion_r4929167162) | Agreed: read without the blocking pool when ready |
-| [#11726 `try`/`catch`](https://github.com/zio/zio/pull/11726#discussion_r4929181205) | Agreed: return the `Exit` directly, no `foldZIO` |
+| [#11726 `Reader#ready()`](https://github.com/zio/zio/pull/11726#discussion_r4929167162) | Done in 9e33555fc; asked about file readers ([reply](https://github.com/zio/zio/pull/11726#discussion_r4956321723)) |
+| [#11726 `try`/`catch`](https://github.com/zio/zio/pull/11726#discussion_r4929181205) | Done in a1266c197 ([reply](https://github.com/zio/zio/pull/11726#discussion_r4956321973)) |
 | [#11728 "Won't `null` work?"](https://github.com/zio/zio/pull/11728#discussion_r4929354570) | No: streams may contain `null` ([reply](https://github.com/zio/zio/pull/11728#discussion_r4956134479)) |
 | [#11729 `import executionEvent.Ellipsis`](https://github.com/zio/zio/pull/11729#discussion_r4929444853) | Done in 02d840645 ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956172970)) |
 | [#11729 `isBlank`](https://github.com/zio/zio/pull/11729#discussion_r4929472942) | Done in 02d840645 ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956173233)) |
 | [#11729 why a sentinel in `TestAnnotationMap.get`](https://github.com/zio/zio/pull/11729#discussion_r4929607820) | Kept: public, per test ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956134779)) |
 | [#11731 one marker per use; hoist `f.lift`](https://github.com/zio/zio/pull/11731#discussion_r4929943239) | Kept the shared `NoValue` ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956135083)) |
 | [#11731 use `addMetrics`](https://github.com/zio/zio/pull/11731#discussion_r4930024403) | Kept `ne null`: a field costs 8 bytes ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956135384)) |
-| [#11731 chunk offset](https://github.com/zio/zio/pull/11731#discussion_r4930062654) (and 3 more) | Agreed: use the offset, with tests |
-| [#11731 `.map` in `foreachPar`](https://github.com/zio/zio/pull/11731#discussion_r4930099726) | Agreed if the benchmark confirms it |
+| [#11731 chunk offset](https://github.com/zio/zio/pull/11731#discussion_r4930062654) (and 3 more) | Done in bf333719c, fixes a bug ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956317079)) |
+| [#11731 `.map` in `foreachPar`](https://github.com/zio/zio/pull/11731#discussion_r4930099726) | Done in 00fad90ce, within noise ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956318403)) |
 
 Lessons, now in the topic pages:
 

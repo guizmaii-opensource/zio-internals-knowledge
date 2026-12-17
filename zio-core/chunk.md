@@ -27,7 +27,9 @@ Decisions so far:
 When you match on an array chunk, use its `offset` (`new String(array, offset, length, charset)`, and
 `offset + from` for a `Slice` of one) rather than matching only `offset = 0`, and add a test with a non-zero offset.
 A fast path that handles the general case is simpler to review than one for a special value (Kyri, #11731,
-[comment](https://github.com/zio/zio/pull/11731#discussion_r4930062654)).
+[comment](https://github.com/zio/zio/pull/11731#discussion_r4930062654)). Doing so in bf333719c also fixed
+`asString` and `IsText` for chunks with a non-zero offset: they used to fall back to `toArray`, which ignores the
+offset, and returned the wrong text.
 
 ## Restricting visibility: check the ecosystem first
 

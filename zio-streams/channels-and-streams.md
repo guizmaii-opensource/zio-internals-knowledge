@@ -47,7 +47,13 @@ User functions must still run at the same point, and once per element.
 - `Reader#ready()` returns `true` when the next read is guaranteed not to block: then read on the current fiber,
   without moving to the blocking pool. Readers that can't tell return `false` and still use the blocking pool. A
   `StringReader` is always ready (Kyri, #11726,
-  [comment](https://github.com/zio/zio/pull/11726#discussion_r4929167162)).
+  [comment](https://github.com/zio/zio/pull/11726#discussion_r4929167162)). Done in 9e33555fc: +63% to +222% on
+  `StreamFromReaderBenchmark`, together with the `try`/`catch` change.
+- `ready()` only means "won't wait for input". An `InputStreamReader` over a file is ready until the end of the file
+  (`available()` returns the bytes left), so its reads leave the blocking pool too, and a file that is not in the page
+  cache means disk I/O on a compute thread. A warm-cache benchmark doesn't show it. Asked Kyri whether that's
+  acceptable ([reply](https://github.com/zio/zio/pull/11726#discussion_r4956321723)).
+- Put `ready()` inside the suspended effect: `repeatZIOChunkOption` builds its effect once and reruns it.
 
 ## Don't stop early: an empty chunk is not the end
 
