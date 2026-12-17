@@ -79,8 +79,9 @@ Source: zio/zio#11770 (2026-12-14).
 
 #10257's description named the wrong upstream Scala change and version. Verify each reference before posting.
 
-Before calling behaviour a bug, read the scaladoc and `git blame` the lines: it may be documented, as the array chunk
-offset limitation was (#11520). #11785 first called it a bug and was reworded to "lifts a documented limitation".
+Before calling behaviour a bug or not, read the scaladoc and `git blame` the lines, and cite what you find. A scaladoc
+that only describes what the code does is not a decision to keep it: the array chunk offset behaviour described in
+#11520 is still a bug (Jules, 2026-12-17). #11785 calls it a bug and cites #11520 as where it is described.
 
 ## Keep PRs moving
 
