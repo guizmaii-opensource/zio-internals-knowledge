@@ -145,6 +145,11 @@ Source: zio/zio#11729.
 
 - A comment says why, not what. Explain the non-obvious constraint: "`*>` takes its argument by name: passing the
   `var` itself would box it."
+- Never mention code the change removed or the way the code used to work ("the same result as
+  `foldContext(())(Folder.IsInterruptedOnly)`", "every later event used to copy ..."). A reader of the file has never
+  seen the old version: describe what the code does now, and keep the history in the commit message and the PR
+  description (Jules, #11740 and #11729, 2026-12-17). Contrasting with what a different design would do is fine when
+  it explains a constraint that still holds ("`unwrap` evaluates its effect on every run, so `pull` is a val").
 - Keep scaladoc and test names in plain present tense, without "should".
 - Proofread comments, test names and PR descriptions before pushing; a dedicated proofreading pass on a batch of PRs
   found wording problems in 14 of them.
