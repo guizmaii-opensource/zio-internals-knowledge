@@ -60,5 +60,5 @@ The cost is in how often the loop pushes:
   HotSpot logged "hot method too big" instead of inlining it into `failureOrCause`. See
   [allocation](allocation-and-boxing.md#fewer-allocations-can-still-be-slower-watch-the-method-size).
 - In `isInterruptedOnly`, testing `isFailOrDie` on both children before `hasSubCauses`, in the order of the match,
-  reads better but measured 26% to 32% slower on causes made only of `Interrupt`s (387M → 286M and 300M → 205M ops/s,
-  same A/B): the loop then tests every leaf child twice.
+  reads better but measured 26% to 32% slower on causes made only of `Interrupt`s (387M → 286M and 300M → 205M
+  ops/s, same A/B): the loop then tests every leaf child twice.

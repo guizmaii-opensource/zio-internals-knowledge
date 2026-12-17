@@ -100,9 +100,9 @@ On #11740, checking leaf children on the spot in `Cause.firstLeaf` removed every
 searches but made `failureOrCauseFail` 52% slower (796M → 379M ops/s), although a root `Fail` returns on the loop's
 first case and never reaches the new code. `-XX:+PrintInlining` confirmed it: the loop grew from 224 to 358 bytes
 of bytecode, past `FreqInlineSize` (325 bytes for hot methods), and HotSpot logged "hot method too big" instead of
-inlining it into its callers. To check a method, run one JMH fork with `-jvmArgsAppend
--XX:+UnlockDiagnosticVMOptions -jvmArgsAppend -XX:+PrintInlining` and grep the log for its name. The same shortcut in the local loop of
-`isInterruptedOnly` was +129% to +183% with no allocation. So:
+inlining it into its callers. To check a method, run one JMH fork with
+`-jvmArgsAppend -XX:+UnlockDiagnosticVMOptions -jvmArgsAppend -XX:+PrintInlining` and grep the log for its name.
+The same shortcut in the local loop of `isInterruptedOnly` was +129% to +183% with no allocation. So:
 
 - benchmark the common case (a single leaf) as well as the case the change targets;
 - before growing a small hot method, consider keeping the hot path small and moving the rest into another method;
