@@ -68,7 +68,8 @@ Stated as found; worth settling in the replies to the comments above.
 - **Reading a flag.** On #9762 he suggested testing `enqueuedCounter ne null` to avoid keeping `addMetrics` as a
   field. On #11731 he asks to use `addMetrics` rather than a `deqAdder ne null` check.
 - **Markers.** On #11731 a marker must serve a single place. hearnadam, on #10068, preferred a unique marker to
-  spreading `Exit.null`.
+  spreading `Exit.null`. We keep one shared `NoValue` and explain why in the reply; see
+  [sentinels](../zio-core/sentinels.md#decision-one-shared-novalue-not-one-marker-per-use).
 
 ## hearnadam
 

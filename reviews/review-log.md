@@ -44,6 +44,8 @@ Not answered yet. Each lesson moves into the topic pages once we agree on it.
 - #11728 `scanReduce`: "Won't `null` work?"
 - #11729: `import executionEvent.{test, annotations, duration, fullyQualifiedName}` instead of a pattern match with
   wildcards; `isBlank` instead of `trim.isEmpty`; why `TestAnnotationMap.get` needs a sentinel at all.
-- #11731: sentinels should be used in a single place only, and `Cause#find` should hoist `f.lift` instead; use
+- #11731: sentinels should be used in a single place only (we disagree: one shared `NoValue`, see
+  [sentinels](../zio-core/sentinels.md#decision-one-shared-novalue-not-one-marker-per-use)), and `Cause#find` should
+  hoist `f.lift` instead; use
   `addMetrics` instead of `deqAdder ne null`; use the array chunk's offset in `asString` and `IsText` instead of
   matching offset 0, with a test; `.map` may be faster than `flatMap { ...; Exit.unit }` in `foreachPar`.

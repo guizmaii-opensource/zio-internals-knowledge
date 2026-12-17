@@ -27,15 +27,32 @@ private[zio] object NoValue
   (it applies to methods and call sites).
 - A sentinel must never be visible to user code: it must not be emitted, returned or passed to a user function.
 
-## Under discussion: one shared sentinel, or one per use
+## Decision: one shared `NoValue`, not one marker per use
 
 Reviewing #11731, Kyri objected to sharing one `NoValue` across many operators: "These kinds of markers are meant to
 be used in a single place only. We're bound to end up passing it somewhere that also has the same handling if we go
-down this path." For `Cause#find` he preferred hoisting `val lifted = f.lift` out of the loop, trading one function
-allocation for simpler code, since `find` is not a hot method. On #11728 he asked whether `null` would work for
-`scanReduce` (it doesn't, see above), and on #11729 whether `TestAnnotationMap.get` needed a sentinel at all.
+down this path."
 
-Not settled yet: update this page with the decision.
+We disagree, and keep a single `private[zio] object NoValue`. Don't create one marker per operator.
+
+- What makes a sentinel safe is that it never leaves the code that holds it: never emitted, returned, stored where
+  another operator reads it, or passed to a function (see the rule above). Under that rule, `NoValue` only ever
+  reaches a check through the operator's own local state, so a second operator using the same object can't mistake
+  it for one of its values.
+- If that rule is broken, it's a bug whether the marker is shared or not: a private per-operator marker that leaks
+  shows up downstream as a foreign object of the wrong type instead of being misread as "no value". One marker per
+  use changes how the bug shows, not whether there is one.
+- The Scala standard library does the same: `scala.runtime.Statics.pfMarker`, documented as "Used as a marker object
+  to return from PartialFunctions", is one object shared by `Iterator#collect`, `StrictOptimizedIterableOps`,
+  `LazyList`, `Try` and `CollisionProofHashMap` (17 uses in 2.13.18). `PartialFunction`'s own `fallback_fn` is shared
+  by `lift`, `orElse`, `andThen` and `runWith`, which compose with each other: exactly the "passing it somewhere that
+  also has the same handling" case, and it works because the marker never escapes `applyOrElse`'s caller.
+- One marker per operator means many near-identical objects, and a reader has to check each one is private and
+  unique.
+
+Kyri's other points on those PRs stand on their own and are judged separately: whether a sentinel is needed at all
+where the method is not hot (`Cause#find`: hoist `val lifted = f.lift` out of the loop; `TestAnnotationMap.get`),
+and `null` not working for `scanReduce` (see above).
 
 ## Earlier positions
 
