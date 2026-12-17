@@ -65,3 +65,14 @@ public in bytecode, so already compiled code keeps working.
 
 - `Chunk#hashCode` must equal the hash code of any `Seq` with the same elements; test it against a `List` (#10067).
 - A specialised override such as `BitChunk*#foreach` needs its own tests, and proof that it is faster (#10257).
+
+## Who builds or matches array chunks outside ZIO (checked 2026-12-17, for #11785)
+
+- zio-http builds `Chunk.ByteArray(arr, 0, arr.length)` (`AsyncBodyReader`) and reads `b.array` straight from a
+  matched `ByteArray` (`NettyBody.asArray`, `NettyBodyWriter`), which would be wrong for a chunk with a window.
+- sttp's ZIO backend builds `ByteArray(a, 0, a.length)`.
+- zio-json matches `Chunk.ByteArray(array, offset, length)` and reads in place from `offset`; its tests build one with
+  an offset.
+- zio-blocks has its own `Chunk`.
+
+None of them depends on the operations that ignored the window, so #11785 changes nothing for them.
