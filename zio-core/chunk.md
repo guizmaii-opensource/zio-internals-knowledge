@@ -14,8 +14,8 @@ through `Chunk.Slice`, so the `offset` field is non-zero only when someone build
 
 On `series/2.x`, several `Arr` operations ignore `offset`: `toArray(srcPos, ...)`, `foreach` and `iterator` read from
 index 0. `foreach` and `iterator` ignore `length` too: they walk the whole array. So even `CharArray(buf, 0, n)` with
-`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. The fix in 907806f8e (#11785, below) covers
-both.
+`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. The fix in 907806f8e (#11785, below)
+covers both.
 
 Code that pattern-matches on these classes and trusts the other operations inherits the bug: in our PRs, `hexDecode`
 (#11748) rejected valid input, and the folds and `foreachWhile` (#11734) read the wrong elements from an updated
