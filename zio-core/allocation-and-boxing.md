@@ -93,3 +93,15 @@ but read [`Exit` and eager evaluation](exit-and-eager-evaluation.md) first: an `
   (#8779, #9763).
 
 See [past reviews](../reviews/past-reviews.md#performance-and-allocation) for the details.
+
+## Fewer allocations can still be slower: watch the method size
+
+On #11740, checking leaf children on the spot in `Cause.firstLeaf` removed every allocation of the first-leaf
+searches but made `failureOrCauseFail` 52% slower (796M → 379M ops/s), although a root `Fail` returns on the loop's
+first case and never reaches the new code. The larger loop most likely stopped being inlined into its callers
+(HotSpot inlines hot methods up to `FreqInlineSize`, 325 bytes of bytecode). The same shortcut in the local loop of
+`isInterruptedOnly` was +129% to +183% with no allocation. So:
+
+- benchmark the common case (a single leaf) as well as the case the change targets;
+- before growing a small hot method, consider keeping the hot path small and moving the rest into another method;
+- report the rejected variant and its numbers in the PR description.
