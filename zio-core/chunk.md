@@ -13,7 +13,8 @@ The chunk is `array[offset until offset + length]`. ZIO itself always builds the
 through `Chunk.Slice`, so the `offset` field is non-zero only when someone builds the case class directly.
 
 On `series/2.x`, several `Arr` operations ignore `offset`: `toArray(srcPos, ...)`, `foreach` and `iterator` read from
-index 0. Code that pattern-matches on these classes and trusts the other operations inherits the bug: in our PRs,
+index 0. `foreach` and `iterator` ignore `length` too: they walk the whole array. So even `CharArray(buf, 0, n)` with
+`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. Code that pattern-matches on these classes and trusts the other operations inherits the bug: in our PRs,
 `hexDecode` (#11748) rejected valid input, and the folds and `foreachWhile` (#11734) read the wrong elements from an
 updated chunk, for chunks built with a non-zero offset.
 
@@ -30,6 +31,17 @@ A fast path that handles the general case is simpler to review than one for a sp
 [comment](https://github.com/zio/zio/pull/11731#discussion_r4930062654)). Doing so in bf333719c also fixed
 `asString` and `IsText` for chunks with a non-zero offset: they used to fall back to `toArray`, which ignores the
 offset, and returned the wrong text.
+
+## Later: wrap short reads without a `Slice`
+
+`fromReader` (and `ZInputStream`, `PinchableArray`, `ChunkBuilder`) turn a partly filled buffer into a chunk with
+`Chunk.fromArray(buf).take(n)`: no copy, but a `Slice` over an array chunk, which keeps the whole buffer alive (8 KB
+for a 1-char read at the default chunk size) and loses the array chunk's fast paths downstream. Copying
+(`java.util.Arrays.copyOf(buf, n)`) avoids both at the cost of a copy. Once the `offset`/`length` fix above is in,
+`Chunk.CharArray(buf, 0, n)` gets both without a copy.
+
+Decision (2026-12-17, #11726): keep `fromArray(buf).take(n)` for now, and revisit after the `Arr` fix lands, with a
+benchmark whose reader returns short reads and whose downstream reads every element.
 
 ## Restricting visibility: check the ecosystem first
 
