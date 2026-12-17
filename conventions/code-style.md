@@ -108,6 +108,28 @@ can throw, then turn the result into an `Exit` once.
 
 Source: zio/zio#11726, `fromIterator` (2026-12-13).
 
+The same goes for folding the result of an effect you wrote: `ZIO.attemptBlockingIO { ... }.foldZIO(...)` adds a
+fold node per call. Return the `Exit` from inside the effect with a `try`/`catch` instead (Kyri, #11726,
+[comment](https://github.com/zio/zio/pull/11726#discussion_r4929181205)). Keep the error semantics the same:
+`attemptBlockingIO` only turns `IOException` into a failure.
+
+## Read a case class's fields with an import, not a match with wildcards
+
+```scala
+// Instead of: executionEvent match { case ExecutionEvent.Test(_, test, annotations, _, duration, _, fqn) => ... }
+import executionEvent.{test, annotations, duration, fullyQualifiedName}
+```
+
+Shorter, and it doesn't break when the case class gains a field (Kyri, #11729,
+[comment](https://github.com/zio/zio/pull/11729#discussion_r4929444853)).
+
+## Use the JDK API that says what you mean
+
+`s.isBlank`, not `s.trim.isEmpty` (no copy, and clearer). We target JDK 11, and Scala.js (1.22) and Scala Native
+(0.5.13) both have `String#isBlank` (Kyri, #11729,
+[comment](https://github.com/zio/zio/pull/11729#discussion_r4929472942)). Before using a JDK method in shared code,
+check that both have it: grep the `scalajs-javalib` and `javalib_native` jars.
+
 ## Match every case explicitly
 
 When matching on a sealed hierarchy (for example `ExecutionEvent` in zio-test's `buildSummary`), list every case

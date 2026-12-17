@@ -35,18 +35,28 @@ See [code style](../conventions/code-style.md) and [pull requests](../convention
 - one concern per PR: `Cause` and `Schedule` were split (#11740, #11771);
 - stack on the PR you were asked to stack on (#11770).
 
-## Pending: Kyri's review of #11726, #11728, #11729, #11731 (2026-12-15)
+## Kyri's review of #11726, #11728, #11729, #11731 (2026-12-15, answered 2026-12-17)
 
-Not answered yet. Each lesson moves into the topic pages once we agree on it.
+Every comment got a reply in its own thread, posted after the matching commit was pushed.
 
-- #11726 `fromReader`: use `Reader#ready()` to skip the blocking pool when a read won't block; `try`/`catch`
-  instead of `foldZIO`.
-- #11728 `scanReduce`: "Won't `null` work?"
-- #11729: `import executionEvent.{test, annotations, duration, fullyQualifiedName}` instead of a pattern match with
-  wildcards; `isBlank` instead of `trim.isEmpty`; why `TestAnnotationMap.get` needs a sentinel at all
-  (we keep it: public method, users' paths).
-- #11731: sentinels should be used in a single place only (we disagree: one shared `NoValue`, see
-  [sentinels](../zio-core/sentinels.md#decision-one-shared-novalue-not-one-marker-per-use)), and `Cause#find` should
-  hoist `f.lift` instead (we disagree: public methods are on users' hot paths); use
-  `addMetrics` instead of `deqAdder ne null`; use the array chunk's offset in `asString` and `IsText` instead of
-  matching offset 0, with a test; `.map` may be faster than `flatMap { ...; Exit.unit }` in `foreachPar`.
+| Comment | Outcome |
+|---|---|
+| [#11726 `Reader#ready()`](https://github.com/zio/zio/pull/11726#discussion_r4929167162) | Agreed: read without the blocking pool when ready |
+| [#11726 `try`/`catch`](https://github.com/zio/zio/pull/11726#discussion_r4929181205) | Agreed: return the `Exit` directly, no `foldZIO` |
+| [#11728 "Won't `null` work?"](https://github.com/zio/zio/pull/11728#discussion_r4929354570) | No: streams may contain `null` ([reply](https://github.com/zio/zio/pull/11728#discussion_r4956134479)) |
+| [#11729 `import executionEvent.Ellipsis`](https://github.com/zio/zio/pull/11729#discussion_r4929444853) | Done in 02d840645 ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956172970)) |
+| [#11729 `isBlank`](https://github.com/zio/zio/pull/11729#discussion_r4929472942) | Done in 02d840645 ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956173233)) |
+| [#11729 why a sentinel in `TestAnnotationMap.get`](https://github.com/zio/zio/pull/11729#discussion_r4929607820) | Kept: public, per test ([reply](https://github.com/zio/zio/pull/11729#discussion_r4956134779)) |
+| [#11731 one marker per use; hoist `f.lift`](https://github.com/zio/zio/pull/11731#discussion_r4929943239) | Kept the shared `NoValue` ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956135083)) |
+| [#11731 use `addMetrics`](https://github.com/zio/zio/pull/11731#discussion_r4930024403) | Kept `ne null`: a field costs 8 bytes ([reply](https://github.com/zio/zio/pull/11731#discussion_r4956135384)) |
+| [#11731 chunk offset](https://github.com/zio/zio/pull/11731#discussion_r4930062654) (and 3 more) | Agreed: use the offset, with tests |
+| [#11731 `.map` in `foreachPar`](https://github.com/zio/zio/pull/11731#discussion_r4930099726) | Agreed if the benchmark confirms it |
+
+Lessons, now in the topic pages:
+
+- a sentinel can be shared; what matters is that it never escapes ([sentinels](../zio-core/sentinels.md));
+- "not hot in ZIO" is not "not hot" for a public method ([past reviews](past-reviews.md#optimise-what-is-used));
+- before agreeing to a suggestion, work out what it costs: `addMetrics` read in a method becomes a field
+  ([allocation](../zio-core/allocation-and-boxing.md#a-constructor-parameter-read-in-a-method-is-a-field));
+- before agreeing, look for the reviewer's earlier position on the same question (#9762);
+- answering a review: [pull requests](../conventions/pull-requests.md#answering-a-review).

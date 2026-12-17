@@ -61,12 +61,13 @@ answered and agreed.
 
 ### Positions to reconcile
 
-Stated as found; worth settling in the replies to the comments above.
+Each was answered in the replies of 2026-12-17 (see the [review log](review-log.md)).
 
 - **`null` as a marker.** On #9383 he was "really reluctant on passing `null` to anything that can end up in a ZIO
-  effect". On #11728 he asks whether `null` would work for `scanReduce`.
+  effect". On #11728 he asks whether `null` would work for `scanReduce`. Answered: no, streams may contain `null`.
 - **Reading a flag.** On #9762 he suggested testing `enqueuedCounter ne null` to avoid keeping `addMetrics` as a
-  field. On #11731 he asks to use `addMetrics` rather than a `deqAdder ne null` check.
+  field. On #11731 he asks to use `addMetrics` rather than a `deqAdder ne null` check. We kept `ne null`, citing
+  #9762 and the 8 bytes the field would cost.
 - **Markers.** On #11731 a marker must serve a single place. hearnadam, on #10068, preferred a unique marker to
   spreading `Exit.null`. We keep one shared `NoValue` and explain why in the reply; see
   [sentinels](../zio-core/sentinels.md#decision-one-shared-novalue-not-one-marker-per-use).

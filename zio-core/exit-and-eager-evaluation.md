@@ -62,6 +62,13 @@ always was.
 `ZIO.succeed(f(x))` turns a throw from `f` into a defect when the effect runs. `Exit.succeed(f(x))` evaluates `f(x)`
 in the caller. Only use `Exit.succeed` around values that are already computed, or around code that cannot throw.
 
+## `map` rather than `flatMap(... Exit.unit)`
+
+`ZIO#map` builds a dedicated `ZIO.Mapped` node: the runtime applies the function and goes on. `flatMap` returning
+`Exit.unit` has the runtime evaluate the returned `Exit` as one more step. To run a side effect on a result, prefer
+`f(a).map(b => array(i) = b)` to `f(a).flatMap { b => array(i) = b; Exit.unit }` (Kyri, #11731,
+[comment](https://github.com/zio/zio/pull/11731#discussion_r4930099726)); confirm with a benchmark.
+
 ## Related rules from past reviews
 
 - Kyri first raised this on #9360: `Exit.succeed("x").map(println(_))` prints at once, so `Exit.emptyChunk` may

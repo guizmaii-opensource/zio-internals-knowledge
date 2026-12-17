@@ -24,9 +24,10 @@ Decisions so far:
   be public.
 - #11770 makes the nine classes `private[zio]`, on top of the PR that moves ZIO to Scala 3.9.
 
-When you match on an array chunk, either use its `offset` (`new String(array, offset, length, charset)`) or match only
-`offset = 0`, and add a test with a non-zero offset. Kyri asked for the former on #11731 (`Chunk#asString`,
-`IsText`).
+When you match on an array chunk, use its `offset` (`new String(array, offset, length, charset)`, and
+`offset + from` for a `Slice` of one) rather than matching only `offset = 0`, and add a test with a non-zero offset.
+A fast path that handles the general case is simpler to review than one for a special value (Kyri, #11731,
+[comment](https://github.com/zio/zio/pull/11731#discussion_r4930062654)).
 
 ## Restricting visibility: check the ecosystem first
 

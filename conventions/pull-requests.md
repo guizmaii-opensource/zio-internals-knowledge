@@ -57,6 +57,19 @@ Source: zio/zio#11770 (2026-12-14).
 - Commits and PRs carry the author's name only: no tool attribution, no "generated with" footers, no extra
   co-author trailers.
 
+## Answering a review
+
+- Reply in each comment's own thread, one reply per comment.
+- Post "done" only once the commit is pushed, and name the commit.
+- Before agreeing to a suggestion, work out what it costs (does it add a field, an allocation, a syscall?) and look
+  for the reviewer's earlier position on the same question. On #11731, using `addMetrics` would have grown every
+  capacity-1 queue by 8 bytes, against Kyri's own advice on #9762.
+- Disagree with evidence: numbers, the bytecode or object layout, the standard library's own practice, links to
+  earlier comments. "Markers are meant to be used in a single place" was answered with `Statics.pfMarker`.
+- When reporting a review, link every comment you mention.
+- Before editing a PR branch in an existing worktree, check that it matches the pushed branch
+  (`git range-diff`): after a rebase and push, an old worktree is stale.
+
 ## Check every factual claim
 
 #10257's description named the wrong upstream Scala change and version. Verify each reference before posting.

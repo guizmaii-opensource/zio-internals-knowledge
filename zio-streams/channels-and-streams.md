@@ -44,8 +44,10 @@ User functions must still run at the same point, and once per element.
 - `fromIterator`: a plain channel loop (`ZChannel.write(chunk) *> loop`), with `try`/`catch` around `hasNext` and
   `next` that catches what `ZIO.attempt` would (`case t if nonFatal(t) => ZChannel.fail(t)`). No end-of-stream
   exception, no `mapError`.
-- Suggested in review, not done yet: `Reader#ready()` tells whether the next read may block; when it returns `true`
-  the read could run without moving to the blocking pool (Kyri, #11726).
+- `Reader#ready()` returns `true` when the next read is guaranteed not to block: then read on the current fiber,
+  without moving to the blocking pool. Readers that can't tell return `false` and still use the blocking pool. A
+  `StringReader` is always ready (Kyri, #11726,
+  [comment](https://github.com/zio/zio/pull/11726#discussion_r4929167162)).
 
 ## Don't stop early: an empty chunk is not the end
 

@@ -54,12 +54,22 @@ fine once per stream construction (mutually recursive `pull` and `loop` channels
 
 ## `Option` and tuples on hot paths
 
-- `PartialFunction#lift` returns a function that allocates a `Some` only when the partial function matches. Create it
-  once, outside the loop (`val lifted = f.lift`), rather than calling `f.lift(x)` per element. A shared sentinel with
-  `applyOrElse` saves the `Some` too, but was judged not worth the readability cost in `Cause#find` (see
-  [sentinels](sentinels.md)).
-- `map.get(key).fold(default)(...)` allocates a `Some` per hit; `map.getOrElse(key, default)` does not.
+- `f.lift` allocates a function. Calling `f.lift(x)` per element allocates one per element; hoisting
+  `val lifted = f.lift` out of the loop allocates one per call. `f.applyOrElse(x, noValueFn)` with a shared sentinel
+  allocates nothing, which is what we keep in `Cause#find` (see [sentinels](sentinels.md)).
+- `map.get(key).fold(default)(...)` allocates a `Some` per hit. `map.getOrElse(key, default)` doesn't on 2.13's
+  immutable maps, but its default is by-name: a default that captures a local (`key.initial`) allocates a closure per
+  call, while a constant (`NoValue`) doesn't. Hence `getOrElse(key, NoValue)` in `TestAnnotationMap.get`.
 - A fold step returning `(state, output)` allocates a tuple per element; a pure loop with local `var`s doesn't.
+
+## A constructor parameter read in a method is a field
+
+A class parameter used only in the constructor body stays a constructor argument. Read it in a method and scalac
+keeps it as a field. In `OneElementConcurrentQueue`, reading `addMetrics` in `dequeuedCount` would add a boolean
+field and grow every instance from 24 to 32 bytes (12-byte header, an `int` and two references; one more byte
+rounds up to the next 8). Test the field the flag already decides instead: `deqAdder ne null`, as `LinkedQueue`
+does. Kyri suggested exactly this on #9762 ([comment](https://github.com/zio/zio/pull/9762#discussion_r2033114939)),
+then asked for the opposite on #11731; we kept `ne null` and explained why.
 
 ## Pure code doesn't need an effect
 
