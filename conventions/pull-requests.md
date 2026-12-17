@@ -43,6 +43,12 @@ Source: zio/zio#11770 (2026-12-14).
 - Run `scalafmt` and the covering specs, compile the other Scala versions (2.12, 2.13, 3), and run MiMa when public or
   `private[zio]` API moves.
 - After pushing, confirm that the fork's branch head is the commit you meant to push.
+- Review the whole PR, not only the newest commit: read `git diff origin/series/2.x...HEAD` from top to bottom against
+  the knowledge pages, as a reviewer would. On #11740 a review of the final diff found, in one evening, a fast path
+  made redundant by a later commit, comments that described the removed code, an `eq` guard where the file uses type
+  patterns, a loop that pushed more than it needed to, and branches that read badly
+  ([Cause](../zio-core/cause.md)). For each changed line ask: is it still needed after the later commits? does the
+  comment describe the code as it is now? does it follow the rules on these pages? could it allocate or branch less?
 
 ## Descriptions
 

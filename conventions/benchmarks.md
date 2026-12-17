@@ -44,6 +44,10 @@ that speeds up the `Exit` path does not show. Benchmark both shapes when the cha
 
 - Run the base branch and the PR back to back, on the same machine, with the same JMH settings. To benchmark the base
   branch with a benchmark the PR adds, copy the benchmark file into a base checkout.
+- Alternate the variants in one script (A, B, A, B), with the same settings, and compare runs from the same script.
+  Two runs taken at different times can differ by more than the change: on #11740 a single comparison showed a 10%
+  loss that an alternating rerun turned into 808.7M against 809.5M ops/s, and a large result in either direction
+  deserves the same rerun before it decides anything.
 - Run one JMH at a time, and don't compile or run tests while it runs: a concurrent sbt build or an IDE's auto-build
   skews the numbers.
 - Some benchmarks need a bigger thread stack (`-Xss16m`) for their stack-unsafe variants; otherwise they crash

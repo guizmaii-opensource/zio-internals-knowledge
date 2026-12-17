@@ -30,6 +30,7 @@ be checked and, if it turns out wrong, corrected.
 - [STM and locks](zio-core/stm-and-locks.md): `TReentrantLock`, interruption, `acquireRelease`.
 - [Queues, hubs and concurrency](zio-core/concurrency.md): races found in `Hub`, flaky timing tests.
 - [`Schedule`](zio-core/schedule.md).
+- [`Cause`](zio-core/cause.md): first-leaf searches, matching `Empty`, stacks, and what #11740's review found.
 
 ### ZIO Streams
 
