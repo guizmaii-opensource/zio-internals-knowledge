@@ -163,8 +163,9 @@ Source: zio/zio#8746, #8748 (jdegoes).
 
 ### Match objects by type
 
-- Match an `object` with a type pattern, `case _: Empty.type`, which is an `instanceof`, rather than `case Empty`,
-  which calls `equals`.
+- Match an `object` with a type pattern, `case _: Empty.type`, rather than `case Empty`, which calls `equals`. The type
+  pattern compiles to a reference comparison (`getstatic Empty$.MODULE$`, `if_acmpne`) on Scala 2.13 and 3, the same
+  bytecode as `case c if c eq Empty`, so prefer it to that guard too (checked with `javap`, #11740, 2026-12-17).
 - `@switch` does nothing for type patterns: they compile to `instanceof` checks, never to a jump table.
 
 Source: zio/zio#10079 (kyri-petrou), closed.
