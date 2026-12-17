@@ -51,14 +51,23 @@ The cost is in how often the loop pushes:
 - `isInterruptedOnly` asks whether any `Fail` or `Die` exists, so the order of the checks does not matter: a child
   without sub-causes is checked on the spot, and the stack only grows when both children of a node have sub-causes.
   +183% and +129% on the composite benchmarks, and no allocation (25b788649).
-- `firstLeaf` must return the first leaf in `find` order. A left child without sub-causes can still be checked on the
-  spot, and a right leaf of another kind, or `Empty`, can be dropped instead of pushed; a right leaf of the wanted
-  kind must stay on the stack, in case the left subtree holds none. That version allocated nothing, but measured
-  `failureOrCauseFail` 53% slower (790M → 369M ops/s in an alternating A/B, two rounds of 3 forks), and
-  `failureOrCauseFailThenDie` and `failureOrCauseLeftNested` 12% slower, while `isDieFailThenDie` gained 25%.
-  `-XX:+PrintInlining` shows why: the loop grew from 224 to 358 bytes of bytecode, past `FreqInlineSize` (325), and
-  HotSpot logged "hot method too big" instead of inlining it into `failureOrCause`. See
-  [allocation](allocation-and-boxing.md#fewer-allocations-can-still-be-slower-watch-the-method-size).
-- In `isInterruptedOnly`, testing `isFailOrDie` on both children before `hasSubCauses`, in the order of the match,
-  reads better but measured 26% to 32% slower on causes made only of `Interrupt`s (387M → 286M and 300M → 205M
-  ops/s, same A/B): the loop then tests every leaf child twice.
+- `firstLeaf` must return the first leaf in `find` order. A left child without sub-causes is checked on the spot
+  (it is the answer, or the search goes on with `right` without pushing it), and `right` only goes on the stack when
+  it can hold the leaf. Written inline, these checks grew the loop from 224 to 358 bytes: HotSpot logged "hot method
+  too big" and `failureOrCauseFail` fell from 827M to 380M ops/s. Moved into `stackFor` (29 bytes) and an `if`-chain
+  `isLeafOf` (25 bytes), the loop is 284 bytes and all three are inlined: +68% to +131% on two-leaf causes, +38% and
+  +86% on the mixed benchmarks, the single `Fail` unchanged (2e721789c). A `match`-based `isLeafOf` (71 bytes) was
+  not inlined at cold call sites and gave +12% instead of +86% on `isDieMixed`.
+- In `isInterruptedOnly`, `hasSubCauses` is tested before `isFailOrDie`. The order of the match, `isFailOrDie`
+  first, reads better but measured 11% to 32% slower when no `Fail` or `Die` is found, the case where the whole
+  cause is walked. Checking only the left child is faster on an early `Fail` but 42% to 60% slower on left-nested
+  and mixed causes; pushing every right child is slowest of all. A comment on the `Then` branch says why.
+
+## Benchmark mixed inputs, not only one shape
+
+A benchmark that repeats one cause lets the JIT specialise every type test for it. #11740's `*Mixed` benchmarks run
+through 16 causes in turn, mostly single leaves, as an application sees them. They changed the verdicts: the
+`leftonly` `firstLeaf` led on every single-shape benchmark but was 15% slower than the base on `isDieMixed`, and
+only the mixed benchmarks showed what the small `isLeafOf` was worth. Also add a case for each early exit
+(`isInterruptedOnlyEarlyExit`): a benchmark where the loop must walk everything favours different code from one
+where it stops early.
