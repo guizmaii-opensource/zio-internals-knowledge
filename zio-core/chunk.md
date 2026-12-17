@@ -52,6 +52,12 @@ for a 1-char read at the default chunk size) and loses the array chunk's fast pa
 Decision (2026-12-17, #11726): keep `fromArray(buf).take(n)` for now, and revisit after the `Arr` fix lands, with a
 benchmark whose reader returns short reads and whose downstream reads every element.
 
+Not for bytes yet: zio-http reads a matched `Chunk.ByteArray` as `b.array` (`NettyBodyWriter`, `NettyBody.asArray`),
+the whole backing array whatever the window. If `ZInputStream` or `PinchableArray` wrapped a short read as
+`ByteArray(buf, 0, n)`, an HTTP body would carry the stale bytes after `n`: wrong data, and possibly data left over
+from an earlier read. Get zio-http to use `offset` and `length` first, or keep `take(n)` for byte buffers. Chars
+(`fromReader`) are not affected: zio-http matches no `CharArray`.
+
 ## Restricting visibility: check the ecosystem first
 
 Making a public class `private[zio]` is source-incompatible for anyone who uses it. Before doing it, search the main
@@ -69,7 +75,8 @@ public in bytecode, so already compiled code keeps working.
 ## Who builds or matches array chunks outside ZIO (checked 2026-12-17, for #11785)
 
 - zio-http builds `Chunk.ByteArray(arr, 0, arr.length)` (`AsyncBodyReader`) and reads `b.array` straight from a
-  matched `ByteArray` (`NettyBody.asArray`, `NettyBodyWriter`), which would be wrong for a chunk with a window.
+  matched `ByteArray` (`NettyBody.asArray`, `NettyBodyWriter`), which would be wrong for a chunk with a window. See
+  "Not for bytes yet" above.
 - sttp's ZIO backend builds `ByteArray(a, 0, a.length)`.
 - zio-json matches `Chunk.ByteArray(array, offset, length)` and reads in place from `offset`; its tests build one with
   an offset.
