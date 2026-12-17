@@ -69,6 +69,11 @@ Source: zio/zio#11770 (2026-12-14).
 - When reporting a review, link every comment you mention.
 - Before editing a PR branch in an existing worktree, check that it matches the pushed branch
   (`git range-diff`): after a rebase and push, an old worktree is stale.
+- Fix every occurrence of the pattern the reviewer pointed at, not only the commented line. On #11731 the
+  `map` fix went into `foreachParUnbounded` only; the bounded `foreachPar` kept the same
+  `flatMap { ...; Exit.unit }` until acd97abf9.
+- Once a review is answered, sweep every other open PR for the same patterns: grep the added lines of
+  `gh pr diff <n>` for each lesson, and check that stacked PRs still contain their base PR's latest commits.
 
 ## Check every factual claim
 

@@ -9,6 +9,9 @@
   three: `sbt --client "++2.12.21; coreTestsJVM/Test/compile; ++3.3.9; coreTestsJVM/Test/compile; ++2.13.18"`.
 - Scala 2.12 is the strictest about warnings in this build (`-Xfatal-warnings`): an unused parameter in a test helper
   (`def fail[A](a: A) = throw error`) fails the 2.12 build only.
+- Compiling after `++2.12.21` can rewrite the scaladoc wrapping of the `scala-2.12` sources (`ChunkLike`,
+  `ChunkBuilder`, ...). Those changes are noise: check `git status` after a cross-version compile and restore any
+  file the change didn't touch before committing.
 - Shared code compiles for JVM, Scala.js and Native. A JDK method that exists on the JVM (for example
   `String#isBlank`, JDK 11) must also exist in the Scala.js and Scala Native Java libraries; compile `testJS` and
   `testNative` targets when using one.
