@@ -14,7 +14,7 @@ through `Chunk.Slice`, so the `offset` field is non-zero only when someone build
 
 On `series/2.x`, several `Arr` operations ignore `offset`: `toArray(srcPos, ...)`, `foreach` and `iterator` read from
 index 0. `foreach` and `iterator` ignore `length` too: they walk the whole array. So even `CharArray(buf, 0, n)` with
-`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. The fix in 907806f8e (below) covers
+`n < buf.length` is unsafe there, as it would emit the stale elements past `n`. The fix in 907806f8e (#11785, below) covers
 both.
 
 Code that pattern-matches on these classes and trusts the other operations inherits the bug: in our PRs, `hexDecode`
@@ -27,6 +27,9 @@ Decisions so far:
   `fix/chunk-array-offset`), but #11741 was closed instead: nobody builds these classes directly, and they should not
   be public.
 - #11770 makes the nine classes `private[zio]`, on top of the PR that moves ZIO to Scala 3.9.
+- 2026-12-17: the fix was reopened on its own as #11785 (branch `fix/array-chunk-offset` on the fork), alongside
+  #11770: `private[zio]` still lets the zio-* libraries build these classes, and the fix lets short reads be
+  wrapped as `CharArray(buf, 0, n)`. Its 16 offset tests fail on `series/2.x`.
 
 When you match on an array chunk, use its `offset` (`new String(array, offset, length, charset)`, and
 `offset + from` for a `Slice` of one) rather than matching only `offset = 0`, and add a test with a non-zero offset.
