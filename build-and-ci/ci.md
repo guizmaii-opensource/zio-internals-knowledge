@@ -35,3 +35,10 @@ Deploying as a single commit (`single-commit: true`) keeps it to one snapshot (#
 - `testJvms (21)` duplicates the `test (…, 21, JVM)` jobs. Turning on the optimizer in the `test` jobs would lose the
   runtime's internal assertions and checks (`-Xelide-below` removes them), so it is not a free win.
 - Sharing a compilation cache per Scala version between jobs was considered and declined.
+
+## Known flake: `TextCodecPipelineSpec` / `utfDecode` / "UTF-16LE with BOM"
+
+The test prepends the UTF-16LE BOM (`FF FE`) to random bytes. When those bytes start with `00 00`, the input starts
+with `FF FE 00 00`, the UTF-32LE BOM, and `utfDecode` rightly decodes it as UTF-32LE: 10 zero bytes come back as 4.
+The failure depends only on the generated input, not on the change under test (seen on #11785, 2026-12-17). Rerun
+the job; a fix belongs in the test's `fixIfGeneratedBytesBeginWithBom`, which only handles an empty `bom`.
