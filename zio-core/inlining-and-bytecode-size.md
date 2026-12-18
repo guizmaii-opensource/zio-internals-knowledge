@@ -41,8 +41,8 @@ keep a margin under 325: a later edit of a few lines can push it over and lose t
 ## What does not shrink the method
 
 - **A `while` loop instead of `@tailrec`.** `@tailrec` already compiles to a jump back to the start of the method; a
-  `while` loop with `var`s and `return`s for the early exits was about 25 bytes bigger.
-- **A mutable stack.** An `ArrayDeque` created up front saves 15 to 20 bytes but allocates its array on every call; one
+  `while` loop with `var`s and `return`s for the early exits was 22 to 24 bytes bigger.
+- **A mutable stack.** An `ArrayDeque` created up front saves 14 to 20 bytes but allocates its array on every call; one
   created on the first push needs `null` checks that cost the bytes back. A `List` allocates only when it pushes.
 - **Popping with `case head :: tail`.** Bigger than `isEmpty`/`head`/`tail` on both versions.
 
