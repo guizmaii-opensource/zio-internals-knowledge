@@ -63,7 +63,7 @@ The cost is in how often the loop pushes:
   not inlined at cold call sites and gave +12% instead of +86% on `isDieMixed`.
 - In `isInterruptedOnly`, `hasSubCauses` is tested before `isFailOrDie`. The order of the match, `isFailOrDie`
   first, reads better but measured 11% to 32% slower when no `Fail` or `Die` is found, the case where the whole
-  cause is walked. Checking only the left child is faster on an early `Fail` but 42% to 60% slower on left-nested
+  cause is walked. Checking only the left child is faster on an early `Fail` but 42% to 63% slower on left-nested
   and mixed causes; pushing every right child is slowest of all. A comment on the `Then` branch says why.
 
 ## Benchmark mixed inputs, not only one shape
