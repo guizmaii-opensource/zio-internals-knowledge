@@ -53,6 +53,21 @@ that speeds up the `Exit` path does not show. Benchmark both shapes when the cha
 - Some benchmarks need a bigger thread stack (`-Xss16m`) for their stack-unsafe variants; otherwise they crash
   rather than measure.
 
+## Benchmark on Scala 3 as well as 2.13
+
+`sbt --client "++3.3.9 benchmarks/Jmh/run ..."` runs the benchmarks on Scala 3. Results can differ a lot between the
+two: on #11740 the same `isInterruptedOnly` was inlined on 2.13 and not on Scala 3, which compiled it 15 bytes bigger,
+and ran 3.4x slower there. A change measured only on 2.13 can win there and lose on Scala 3, or the reverse. Run the
+alternating A/B on both versions whenever the change touches a hot method (see
+[inlining and bytecode size](../zio-core/inlining-and-bytecode-size.md)).
+
+## Restart the sbt server during long runs
+
+An sbt server that runs JMH and compiles for hours runs out of heap ("java.lang.OutOfMemoryError: Java heap space",
+"sbt server disconnected"): it happened twice in the A/B runs of #11740, each time losing a run. In a script that runs
+many benchmarks, call `sbt --client shutdown` between blocks (for example before switching Scala version), and check
+each run's exit status instead of trusting the summary.
+
 ## Report honestly
 
 - Mark a change "within noise" when the error bars overlap, and say so in the table.

@@ -20,12 +20,15 @@ match. Never write `case Empty`: it calls `Cause#equals`, which considers every 
 `Then(Empty, Empty)`, equal to `Empty`. #11740 replaced the guard in `keepDefects` (664d38a4f) and the `if` in
 `foldContext` (af1623e8d).
 
-## Destructuring a leaf costs nothing
+## Destructuring a leaf allocates nothing, but calls `unapply` on Scala 3
 
-`case fail @ Fail(e, trace) =>` does not call `unapply` and allocates nothing: it compiles to `instanceof`,
-`checkcast` and the accessor calls (`value()`/`trace()` on Scala 2.13, `_1()`/`_2()` on Scala 3), the same as
-`case fail: Fail[E] => ... fail.value ... fail.trace`. Choose between them for readability and for consistency with
-the surrounding code (the `loop` inside `foldContext` destructures, so its root match does too).
+`case fail @ Fail(e, trace) =>` allocates nothing on either version. On 2.13 it compiles to `instanceof`, `checkcast`
+and the accessor calls `value()`/`trace()`. On Scala 3 it also calls `Fail$.MODULE$.unapply(fail)`, which returns its
+argument, then `_1()`/`_2()` on the result, with extra local copies. The JIT removes the call once the method is
+inlined, so outside a hot method near the inlining budget choose between `Fail(e, trace)` and
+`case fail: Fail[E] => ... fail.value ... fail.trace` for readability and for consistency with the surrounding code.
+In `isInterruptedOnly` and `firstLeaf` the extra bytes matter: see below and
+[inlining and bytecode size](inlining-and-bytecode-size.md).
 
 ## Why `firstLeaf` lives in the companion object
 
@@ -71,3 +74,26 @@ through 16 causes in turn, mostly single leaves, as an application sees them. Th
 only the mixed benchmarks showed what the small `isLeafOf` was worth. Also add a case for each early exit
 (`isInterruptedOnlyEarlyExit`): a benchmark where the loop must walk everything favours different code from one
 where it stops early.
+
+## Match the nodes with type patterns in the hot loops
+
+The loop of `isInterruptedOnly` was 320 bytes on 2.13 and 335 on Scala 3, over HotSpot's 325-byte `FreqInlineSize`:
+inlined on 2.13, not on Scala 3, where a single `Interrupt` ran at 593M ops/s against 2,040M on 2.13. The constructor
+patterns `case Then(left, right)` were the difference: Scala 3 calls `Then.unapply` and copies the fields again.
+Writing the nodes as type patterns (`case node: Then[_] => val left = node.left ...`, in `firstLeaf` too) brought the
+loop to 286 bytes on Scala 3 and 316 on 2.13, `firstLeaf` to 266 and 278, all inlined. On Scala 3, `isInterruptedOnly`
+became 1.1x to 3.4x faster; nothing else moved by more than 3% either way, on both versions (2 alternating rounds,
+3 forks). Both methods carry a comment with the budget (f05d79e32).
+
+Tried on the way, all slower or over the budget (details in
+[inlining and bytecode size](inlining-and-bytecode-size.md)):
+
+- nested matches with named extractors (`case Then(left @ HasSubCauses(), right @ HasSubCauses())`), and the same with
+  type alternatives inside the patterns: 380 to 970 bytes, not inlined, 2.13 lost 27% to 70% on `isInterruptedOnly`;
+- one first case for every exit, `case _: Fail[_] | _: Die | Then(_: Fail[_] | _: Die, _) | ... => false`: about 510
+  bytes on Scala 3, and 11% to 41% slower when the whole cause is walked, because it tests both children for
+  `Fail`/`Die` at every node before looking for sub-causes;
+- one case for `Then` and `Both` with `leftOf`/`rightOf` helpers: the smallest (242 bytes on Scala 3) and up to 3.5x
+  faster on Scala 3's `isInterruptedOnly`, but 15% to 25% slower on mixed and left-nested causes on both versions,
+  because the helpers test the node type a second time;
+- a `while` loop, a mutable stack, a `case head :: tail` pop: bigger, or allocating on every call.

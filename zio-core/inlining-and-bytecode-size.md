@@ -1,0 +1,60 @@
+# Inlining and bytecode size
+
+HotSpot inlines a hot method into its caller only while its bytecode is at most `FreqInlineSize` (325 bytes), and a
+method called from a cold call site only under `MaxInlineSize` (35 bytes). A hot loop such as `Cause#isInterruptedOnly`
+or `Cause.firstLeaf` that goes over 325 bytes costs a call per use instead of being compiled into its caller: on
+#11740, `isInterruptedOnly` on a single `Interrupt` ran at 593M ops/s on Scala 3 and 2,040M on 2.13, for the same
+source, only because Scala 3 compiled the loop to 335 bytes and 2.13 to 320.
+
+## Measure the size on Scala 2.13 and on Scala 3
+
+The same source compiles to different sizes, in either direction: on #11740 one loop was 320 bytes on 2.13 and 335 on
+Scala 3, another about 970 on 2.13 and 690 on Scala 3. Check every hot method that changes on both versions, and
+keep a margin under 325: a later edit of a few lines can push it over and lose the inlining without any test failing.
+
+- Size of a method: the offset of its last instruction plus that instruction's length (`javap -c -p`; a `@tailrec`
+  loop ends with a 3-byte `goto`, so "last offset + 1" is 2 bytes short).
+- Inlining decision: run one JMH fork with
+  `-jvmArgsAppend -XX:+UnlockDiagnosticVMOptions -jvmArgsAppend -XX:+PrintInlining` and grep the log for the method:
+  "inline (hot)" or "hot method too big". It also prints the exact size.
+- To compare many shapes quickly, copy the classes involved into a standalone file and compile it with scala-cli for
+  each version (`scala-cli compile --server=false -S 3.3.7 Model.scala -d out`). On #11740 a 30-line model of the
+  `Cause` tree reproduced the real sizes to the byte, without touching the worktree while a benchmark ran.
+
+## What makes a Scala 3 match bigger
+
+- **Constructor patterns call `unapply`.** For `case Then(left, right) =>` Scala 3 emits
+  `getstatic Then$.MODULE$`, `invokevirtual Then$.unapply` (which returns its argument), then `_1()` and `_2()` on the
+  result, plus two extra local copies per bound variable. 2.13 calls `left()` and `right()` on the cast value. The JIT
+  removes the call once the method is inlined, so it allocates nothing and costs no time by itself, but it adds about
+  8 to 15 bytes per pattern. Scala 3.3, 3.9.0 and 3.9.1-RC1 do the same; 3.7 and 3.8 emit 5 more bytes. In a hot method
+  near the budget, write a type pattern and read the fields: `case node: Then[_] => val left = node.left`. On #11740
+  that took the `isInterruptedOnly` loop from 335 to 286 bytes on Scala 3 (316 on 2.13), and made it 1.1x to 3.4x
+  faster on Scala 3 with no loss on 2.13.
+- **Alternatives of nested patterns are expanded one by one.** `case Then(_: Fail[_] | _: Die, _) | Then(_, ...) | ...`
+  repeats the `Then` test, the field read and the leaf tests for each alternative, and the later cases repeat them
+  again: the loop grew to about 510 bytes on Scala 3 and 690 on 2.13.
+- **Boolean extractors and nested matches add calls and flags.** Named extractors (`case Then(left @ HasSubCauses(),
+  right)`) read well but cost a module load and a call per use; 2.13 also keeps a flag per extractor and re-reads the
+  fields in every case. Spread over five cases per node, they took the loop to about 610 bytes on 2.13.
+
+## What does not shrink the method
+
+- **A `while` loop instead of `@tailrec`.** `@tailrec` already compiles to a jump back to the start of the method; a
+  `while` loop with `var`s and `return`s for the early exits was about 25 bytes bigger.
+- **A mutable stack.** An `ArrayDeque` created up front saves 15 to 20 bytes but allocates its array on every call; one
+  created on the first push needs `null` checks that cost the bytes back. A `List` allocates only when it pushes.
+- **Popping with `case head :: tail`.** Bigger than `isEmpty`/`head`/`tail` on both versions.
+
+## Merging cases moves the cost, it does not remove it
+
+Matching `Then` and `Both` in one case (`case _: Then[_] | _: Both[_]`) and reading the children through helpers that
+test the type again (`leftOf`/`rightOf`) shrank the loop well under the budget (242 bytes on Scala 3) and was inlined
+everywhere. But the second type test stays when both node types reach the same code, which the JIT cannot fold on mixed
+inputs: 15% to 25% slower on the mixed and left-nested benchmarks, on both versions. Prefer separate cases that know
+their exact type.
+
+## Once the method fits, the style is free
+
+With the same structure under the budget, nested pattern matches and `if` chains measured the same (within noise on
+every benchmark). Choose for readability, then check the size.
