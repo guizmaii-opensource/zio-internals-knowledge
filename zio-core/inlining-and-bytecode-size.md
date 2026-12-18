@@ -58,3 +58,13 @@ their exact type.
 
 With the same structure under the budget, nested pattern matches and `if` chains measured the same (within noise on
 every benchmark). Choose for readability, then check the size.
+
+## Helpers of one method belong inside it
+
+A helper used by a single method (`isLeafOf` and `stackFor` of `Cause.firstLeaf`) is better as a local `def`: the
+compiler lifts it into a private method of the enclosing class, with the values it captures (`kind`) as extra
+parameters, so nothing is allocated as long as it is only called, never passed as a function. Measured in #11740
+(8ab67e619): each helper kept its size, the `@tailrec` loop shrank on 2.13 (278 to 264 bytes) and kept 266 on Scala 3,
+and the outer method that starts the loop costs 10 to 13 bytes and is inlined. `-XX:+PrintInlining` showed everything
+inlined into the callers, and the A/B against the previous commit, on both versions, stayed within -6% to +3%, the
+variation between rounds. The budget is per method: HotSpot applies `FreqInlineSize` to each callee on its own.
