@@ -68,6 +68,11 @@ An sbt server that runs JMH and compiles for hours runs out of heap ("java.lang.
 many benchmarks, call `sbt --client shutdown` between blocks (for example before switching Scala version), and check
 each run's exit status instead of trusting the summary.
 
+Before a long A/B, compile each version the way the script will (`++3.3.9 benchmarks/Jmh/compile` with the base
+sources in place), and have the script log each run's exit status and result count. On #11733 every base run of a
+two-hour comparison failed to compile, and only the PR side produced results: in zsh, `$MB:streams/...` reads `:s`
+as a history modifier and mangles the path, so the base sources were never in place. Write `${MB}` when a variable is followed by `:`.
+
 ## Report honestly
 
 - Mark a change "within noise" when the error bars overlap, and say so in the table.

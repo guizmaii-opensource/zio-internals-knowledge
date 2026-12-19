@@ -37,6 +37,12 @@ Rewriting them as plain loops over each chunk, with the state in a local `var` p
 (as a `val`, see [boxing](../zio-core/allocation-and-boxing.md)), made them several times faster (#11728, #11733).
 User functions must still run at the same point, and once per element.
 
+A filter that usually keeps every element should write the input chunk as it is. On #11733, `changesWith` scans the
+chunk until the first repeated element; if there is none, it writes the chunk itself. Only then does a second loop
+copy the kept prefix into a `ChunkBuilder` and filter the rest. `changes` over distinct elements became 32% to 62%
+faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the prefix at the first repeat with
+`chunk.take(index)` or element by element, made `changes` at chunk size 16 7% to 10% slower.
+
 ## Reading from blocking sources
 
 - `fromReader`: allocate the buffer and build the chunk inside the one `attemptBlockingIO` that reads; don't wrap
