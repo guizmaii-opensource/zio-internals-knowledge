@@ -14,6 +14,10 @@ Source: zio/zio#11740 (2026-12-14).
 No cosmetic renames, and optimise methods in place rather than moving them, so `git blame` stays useful (#10082,
 #10083). Make the title match the change.
 
+Keeping `git blame` intact is not a reason to choose a worse design, though: when a change is cleaner or faster
+with code moved (for example into a companion helper, as in #11743), move it (Jules, 2026-12-20: "We don't care
+about git blame"). Cosmetic renames are still out.
+
 ## Open PRs as drafts early
 
 Open the PR as a draft as soon as the branch compiles and its tests pass, then keep adding commits: benchmarks,
