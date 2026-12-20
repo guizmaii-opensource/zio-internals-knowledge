@@ -74,6 +74,18 @@ two-hour comparison failed to compile, and only the PR side produced results: in
 as a history modifier and mangles the path, so the base sources were never in place. Write `${MB}` when a
 variable is followed by `:`.
 
+## Look at the forks before explaining a small difference
+
+A difference of a few percent can come from two or three slow forks rather than from the change. On #11785,
+`mapStringChunk` measured 9% slower on Scala 3 in a two-round A/B with 3 forks each: two of the PR's forks ran at
+8,078 and 8,561 ns/op, while the base's ranged from 6,607 to 7,249. A rerun with 20 forks per side, in four
+alternating rounds of 5, gave medians of 6,851 and 7,023 ns/op (+2.5%, not significant: a permutation test gives
+p = 0.12) and means 0.5% apart, and this time the base had the slow forks (8,046, 7,528, 7,434). `PrintInlining`
+showed the same inlining decisions on both sides.
+
+Before explaining a difference under about 10%, read the per-fork means (`primaryMetric.rawData` in the JMH JSON). If
+a few forks carry it, rerun with 15 to 20 forks per side and compare the medians.
+
 ## Report honestly
 
 - Mark a change "within noise" when the error bars overlap, and say so in the table.

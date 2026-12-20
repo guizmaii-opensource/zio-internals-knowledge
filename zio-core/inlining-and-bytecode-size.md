@@ -17,6 +17,11 @@ keep a margin under 325: a later edit of a few lines can push it over and lose t
 - Inlining decision: run one JMH fork with
   `-jvmArgsAppend -XX:+UnlockDiagnosticVMOptions -jvmArgsAppend -XX:+PrintInlining` and grep the log for the method:
   "inline (hot)" or "hot method too big". It also prints the exact size.
+- To print only the trees that matter, scope it per method:
+  `-jvmArgsAppend "-XX:+UnlockDiagnosticVMOptions -XX:CompileCommand=PrintInlining,zio.Chunk$AnyRefArray::mapChunk"`,
+  plus the JMH stub (`*Benchmark_method_jmhTest::method_avgt_jmhStub`) for the call site. The JVM echoes a
+  `CompileCommand:` line when it accepts the option. A branch that never runs is pruned before the size check: on
+  #11785 the `slice` branch of `Arr.mapChunk` (81 bytes on Scala 3) never appeared in the inlined tree.
 - To compare many shapes quickly, copy the classes involved into a standalone file and compile it with scala-cli for
   each version (`scala-cli compile --server=false -S 3.3.7 Model.scala -d out`). On #11740 a 30-line model of the
   `Cause` tree reproduced the real sizes to the byte, without touching the worktree while a benchmark ran.
