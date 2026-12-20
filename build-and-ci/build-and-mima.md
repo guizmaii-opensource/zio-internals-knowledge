@@ -84,7 +84,7 @@ APIs that exist on every Scala version the build targets (#9900).
 - `testJVM` is a command alias (it runs every JVM test suite), not a project: `testJVM/scalafmtCheckAll` fails to
   parse. The zio-test module is `testsJVM`, and its specs are in `testTestsJVM`. The project ids are the `lazy val`
   names in `build.sbt` plus the platform suffix.
-- A build line number taken from `series/2.x` may already be gone on a PR's head. Before acting on a line number,
+- A source line number taken from `series/2.x` may already be gone on a PR's head. Before acting on a line number,
   check it on the branch you are changing (the `succeed(x).flatMap` sites #11726 had already removed).
 
 ## No compatibility break on `series/2.x`; breaks go on top of the Scala 3.9 update
