@@ -9,14 +9,19 @@
 final case class ByteArray(array: Array[Byte], offset: Int, override val length: Int)
 ```
 
-The chunk is `array[offset until offset + length]`. ZIO itself always builds them with `offset = 0`, and slicing goes
-through `Chunk.Slice`, so the `offset` field is non-zero only when someone builds the case class directly.
+The chunk is `array[offset until offset + length]`. `Chunk.fromArray` builds them with `offset = 0`, and slicing goes
+through `Chunk.Slice`. ZIO builds one with another window in one place: `sliceIterator`, which the `chunkIterator` of a
+`Slice`, an append or a prepend returns (`Chunk.fromArray(a).drop(2).chunkIterator` is an `IntArray(a, 2, ...)`). It is
+typed as a `ChunkIterator` and read only through `hasNextAt` and `nextAt`, which use the window. Otherwise the window
+differs from the array only when someone builds the case class directly.
 
 On `series/2.x`, several `Arr` operations ignore `offset`. It is a bug, which the scaladoc of each class describes since
 #11520 (Milad Khajavi, `khajavi`, a zio/zio admin, 2026-11-27; part 5 of a 13-PR scaladoc series, merged without
 review). That scaladoc describes what the code did when the docs were written; it is not a decision to keep it (Jules,
 2026-12-17: "It's a documented bug"). Call fixing it a bug fix, and cite #11520 as where it is described. The
-operations: `toArray(srcPos, ...)`, `foreach` and `iterator` read from index 0. `foreach` and `iterator` ignore `length`
+operations: `toArray(srcPos, ...)`, `foreach` and `iterator` read from index 0 (`filter`, `foldLeft`, `collect` and
+`collectZIO` read through `apply` and were already right; `map` read from index 0, and for `AnyRefArray` mapped the
+whole array). `foreach` and `iterator` ignore `length`
 too: they walk the whole array. So even `CharArray(buf, 0, n)` with `n < buf.length` is unsafe there, as it would emit
 the stale elements past `n`. The fix in 907806f8e (#11785, below) covers both.
 
@@ -71,6 +76,9 @@ public in bytecode, so already compiled code keeps working.
 
 - `Chunk#hashCode` must equal the hash code of any `Seq` with the same elements; test it against a `List` (#10067).
 - A specialised override such as `BitChunk*#foreach` needs its own tests, and proof that it is faster (#10257).
+- A window check in front of a fast path costs bytecode: on #11785, `Arr#foreach`, `iterator` and `mapChunk` grew
+  from 17-34 bytes to 59-81, over the 35-byte limit for cold call sites, still far below the 325 bytes of hot ones.
+  JMH cannot show the cold-site cost; say so, and run the alternating A/B on both Scala versions for the hot one.
 
 ## Who builds or matches array chunks outside ZIO (checked 2026-12-17, for #11785)
 
