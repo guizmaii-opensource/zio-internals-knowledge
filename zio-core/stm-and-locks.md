@@ -38,21 +38,30 @@ entry point (`withWriteLock`, `writeLock`, `lock`), not only the one you changed
 
 ## A commit inside `restore` can succeed and still look interrupted
 
-When an interruptible region ends and the fiber has a pending interrupt, `FiberRuntime.patchRuntimeFlagsCause`
-replaces the region's result with the interruption, even when the effect inside succeeded. So in
+In
 
 ```scala
 restore(acquireWriteRegistered.commit).onInterrupt(deregisterWriter.commit)
 ```
 
 the transaction can commit (the fiber now holds the write lock and is no longer counted as waiting), and the fiber
-still sees an interruption: the finalizer that releases the lock is never added, and `deregisterWriter` decrements
-the waiting-writers counter a second time. The review of #11722 found this (2026-12-20).
+can still see an interruption: the finalizer that releases the lock is never added, and `deregisterWriter`
+decrements the waiting-writers counter a second time. The review of #11722 found this (2026-12-20).
+
+Where the result gets lost matters for testing it:
+- When the commit completes synchronously, the run loop is still inside `restore`, so interruption is enabled. If an
+  interrupt signal is waiting in the inbox, `drainQueueWhileRunning` replaces the next step with the interruption,
+  and the commit's result is dropped.
+- When the transaction suspended and a commit beats the interruption, `unsafeAtomically`'s state compare-and-set
+  keeps the commit's result.
+- Leaving `restore` inside `uninterruptibleMask` does not check for interruption: `ignoreFlagsUpdate` (#9973) skips
+  the re-enable followed by a disable, so `patchRuntimeFlagsCause` does not run there.
 
 **Rule:** the interruption handler of a transaction run inside `restore` must not assume the transaction did not
 commit. Write it as one transaction that looks at the state: if this fiber holds what the transaction acquires,
-release it; otherwise undo the bookkeeping. Test it with `nonFlaky`, interrupting acquirers at random points, and
-check the lock and its counters afterwards.
+release it; otherwise undo the bookkeeping. A race test that signals a release and then interrupts usually delivers
+the interrupt first, so check that the test fails on the unfixed code before saying it pins the bug (the first one
+written for #11722 passed 400 runs on the unfixed code).
 
 ## Don't do work while a transaction is being built
 
