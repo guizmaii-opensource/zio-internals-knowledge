@@ -81,3 +81,10 @@ APIs that exist on every Scala version the build targets (#9900).
   the default Scala version only.
 - Scala 2.12's unused warnings are fatal: a local implicit that only an `assertTrue` expansion uses fails the build
   there. Use library instances in tests.
+
+## No compatibility break on `series/2.x`; breaks go on top of the Scala 3.9 update
+
+Jules (2026-12-20): "We can't break compatibility on top of series/2.x branch but we can on top of Scala 3.9
+update." A change that breaks source or binary compatibility is stacked on #11340 (base branch `scala-3.9` in
+zio/zio), as #11770 and #11801 are, never targeted at `series/2.x`. Widening a member from `private` to
+`private[zio]` is not a break: users still can't name it, and MiMa stays clean (#11805's `Chunk.Slice`).
