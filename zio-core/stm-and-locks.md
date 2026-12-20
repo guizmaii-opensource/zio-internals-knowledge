@@ -36,6 +36,24 @@ up any bookkeeping if it is interrupted, and register the release with `addFinal
 a waiter, interrupt it, and check that the lock behaves as if it never came (here: new readers get in). Cover every
 entry point (`withWriteLock`, `writeLock`, `lock`), not only the one you changed.
 
+## A commit inside `restore` can succeed and still look interrupted
+
+When an interruptible region ends and the fiber has a pending interrupt, `FiberRuntime.patchRuntimeFlagsCause`
+replaces the region's result with the interruption, even when the effect inside succeeded. So in
+
+```scala
+restore(acquireWriteRegistered.commit).onInterrupt(deregisterWriter.commit)
+```
+
+the transaction can commit (the fiber now holds the write lock and is no longer counted as waiting), and the fiber
+still sees an interruption: the finalizer that releases the lock is never added, and `deregisterWriter` decrements
+the waiting-writers counter a second time. The review of #11722 found this (2026-12-20).
+
+**Rule:** the interruption handler of a transaction run inside `restore` must not assume the transaction did not
+commit. Write it as one transaction that looks at the state: if this fiber holds what the transaction acquires,
+release it; otherwise undo the bookkeeping. Test it with `nonFlaky`, interrupting acquirers at random points, and
+check the lock and its counters afterwards.
+
 ## Don't do work while a transaction is being built
 
 `ZSTM.collectFirst`, `exists`, `forall` and `foreachDiscard` called `as.iterator` through the strict

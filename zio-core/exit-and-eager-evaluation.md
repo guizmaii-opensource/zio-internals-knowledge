@@ -62,6 +62,17 @@ always was.
 `ZIO.succeed(f(x))` turns a throw from `f` into a defect when the effect runs. `Exit.succeed(f(x))` evaluates `f(x)`
 in the caller. Only use `Exit.succeed` around values that are already computed, or around code that cannot throw.
 
+## Never return `Exit` from public API that users compose
+
+The three rules above apply to every caller, including user code. A public method or implicit conversion that
+returns an `Exit` hands users an effect whose `flatMap` and `map` run at once. #11743 changed zio-test's implicit
+`liftTestResultToZIO` from `ZIO.succeed(result)` to `Exit.succeed(result)`: a user's `assertTrue(...).flatMap(f)` then
+runs `f` while the test is built, a recursive test overflows the stack, and an exception in `f` is thrown instead of
+becoming a defect (review of 2026-12-20; reverted).
+
+**Rule:** use `Exit` only where ZIO's own code consumes the value. Anything a user can `flatMap` must stay a
+suspended `ZIO`.
+
 ## `map` rather than `flatMap(... Exit.unit)`
 
 `ZIO#map` builds a dedicated `ZIO.Mapped` node: the runtime applies the function and goes on. `flatMap` returning
