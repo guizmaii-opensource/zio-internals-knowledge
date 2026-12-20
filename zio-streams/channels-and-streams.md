@@ -96,3 +96,14 @@ For an array chunk, copy with one `System.arraycopy` from `offset + position` ra
   an empty chunk, above, which is always a bug.)
 - A stream constructor must suspend by itself (`unfoldChunkZIO`, #10060; `repeatZIOChunkOption`, #10085).
 - A per-chunk operator can shortcut `chunk.size == 1` (#9757).
+
+## Testing and sentinel notes from the 2026-12-20 fix round
+
+- `ZStream.fromChunks` and `fromChunk` drop empty chunks. To send an empty chunk through a pipeline, build the stream
+  from a channel: `ZStream.fromChannel(ZChannel.write(Chunk.empty))` or `ZChannel.writeAll(...)`.
+- The decoders that detect a BOM hold back their first 2 to 4 bytes, so an empty chunk in that window never reaches
+  the charset decoder.
+- A sentinel used as a fold's done value before `map` still flows through the channel executor. Turn it into the
+  result inside the loop's done handler (`ZSink.last`, #11773).
+- A `fromZIO(...)` inside a `for` over streams is a per-chunk concat layer, and so is the trailing `yield x`, which
+  adds a `map` on every element.

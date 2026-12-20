@@ -105,3 +105,14 @@ numbers or rerun it.
 
 Attach the JMH JSON results to the PR; hearnadam reads them with jmh.morethan.io (#9407). Performance PRs without
 numbers get closed until they have some (#9482, #9589).
+
+## Small rules from the 2026-12-20 fix round
+
+- Before claiming an allocation gain, check the base's B/op: the JIT can already remove the allocation. `Cause#find`
+  measured 40 -> 40 B/op because `lift`'s `Option` never reached the heap on `series/2.x`.
+- When a fix changes what a `@Param` value builds, rename the value (`LinkedQueue` -> `LinkedQueueNoMetric`, #11718),
+  so old and new results can't be compared by mistake.
+- Record the full JMH command line, JDK and machine with every measurement you might publish, even a quick one. The
+  settings of a table in #11717 could only be recovered from old session notes.
+- A class's `@Fork`/`@Warmup` annotations and the settings a description states must agree; when they differ, pass
+  the stated settings on the command line and say so.

@@ -91,3 +91,12 @@ public in bytecode, so already compiled code keeps working.
 - zio-blocks has its own `Chunk`.
 
 None of them depends on the operations that ignored the window, so #11785 changes nothing for them.
+
+## Walking an array chunk on `series/2.x` (2026-12-20)
+
+- On `Arr`, `iterator`, `foreach` and `toArray` ignore the offset and length of a chunk that views part of an array
+  until #11785 lands; `chunkIterator` (which `foldLeft` uses) reads them right. #11748's rewrite of the string
+  encoders and `hexDecode` regressed by switching from `foldLeft` to `iterator`/`toArray`.
+- `Update.chunkIterator` copies the chunk through `toArray`, so it carries the same bug.
+- `Chunk.fromIterable(list)` builds an array-backed chunk; `Chunk.fromIterable(list.toVector)` doesn't. Use the
+  latter when a test needs a chunk that is not array-backed.

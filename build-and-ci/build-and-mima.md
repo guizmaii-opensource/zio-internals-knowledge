@@ -72,3 +72,12 @@ APIs that exist on every Scala version the build targets (#9900).
   Example projects are now built by their own CI job and not aggregated (#11716, #11720).
 - When a release job fails after the tag is pushed, check what was actually uploaded to Maven Central before deciding
   to re-tag.
+
+## Pitfalls found while fixing the open PRs (2026-12-20)
+
+- `testOnly` with a class name that matches nothing exits 0 and prints "No tests to run". `MetricSpec` is
+  `zio.MetricSpec` although it lives in `zio/metrics/`. Check the number of tests that ran, not the exit code.
+- `fmt` run under `++2.12` reformats the `scala-2.12` sources and adds noise files to the PR (#11771). Run `fmt` on
+  the default Scala version only.
+- Scala 2.12's unused warnings are fatal: a local implicit that only an `assertTrue` expansion uses fails the build
+  there. Use library instances in tests.

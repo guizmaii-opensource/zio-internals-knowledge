@@ -102,3 +102,14 @@ Idle PRs get closed "to clean up the queue": answer reviews promptly (#9482, #97
 
 A red check is either yours to fix or a known flake to re-run; tell which before doing either (see
 [CI](../build-and-ci/ci.md)). Re-check after every push.
+
+## Splitting and stacking, learned on 2026-12-20
+
+- Prove that a test pins a fix: put the old code back (in the same build), run the spec, watch the test fail, then
+  restore it. Several tests written for the review passed on the unfixed code at first.
+- When splitting a branch that is behind its base, restore the moved files from the merge-base, not from the base's
+  tip, and split a shared benchmark file along with the code, or the split PRs conflict.
+- A stacked PR's description names its base's commits by SHA, never "the latest commit": the next push to the base
+  makes that false. A fork compare link (`compare/<base-branch>...<branch>`) shows exactly the PR's own change.
+- When the same change sits in two PRs, keep it in the one that measures it and remove it from the other with an
+  additive commit (`Cause#find` went to #11740 only).
