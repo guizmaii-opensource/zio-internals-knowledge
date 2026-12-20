@@ -63,6 +63,22 @@ release it; otherwise undo the bookkeeping. A race test that signals a release a
 the interrupt first, so check that the test fails on the unfixed code before saying it pins the bug (the first one
 written for #11722 passed 400 runs on the unfixed code).
 
+The same leak was in the default lock's `withReadLock` and `withWriteLock` on `series/2.x`, which ran
+`restore(acquire.commit) *> restore(zio).ensuring(release.commit)` (#11809):
+- An interrupt that is already waiting before the acquire never reproduces it: it is drained while the fiber is
+  uninterruptible, and `restore` then stops on `isInterrupted()` before the transaction runs. The signal has to
+  arrive between the synchronous commit and the next run-loop step.
+- For a reentrant lock, "release if this fiber holds the lock" is the wrong handler: the fiber may hold it from an
+  outer call. Use `ZSTM.acquireReleaseWith(acquire)(release)(use)`, as `TSemaphore.withPermits` does: it records the
+  commit in the step that commits, and releases exactly what this call acquired.
+- `readLock`, `writeLock` and `lock` acquire inside `ZIO.acquireRelease`, which is uninterruptible, so they don't
+  leak (their waiting can't be interrupted, which is a separate issue).
+
+**A deterministic test** for "committed, then interrupted": run the code under a test `Supervisor` with
+`OpSupervision`, and in `onEffect` call `tellInterrupt` on the step that follows the commit's `Stateful` (find it by a
+marker `Trace`). The signal is then in the inbox just before the drain. It failed 3 out of 3 on the unfixed code,
+where race tests had passed 0 out of 400.
+
 ## Don't do work while a transaction is being built
 
 `ZSTM.collectFirst`, `exists`, `forall` and `foreachDiscard` called `as.iterator` through the strict
