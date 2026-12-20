@@ -86,6 +86,14 @@ showed the same inlining decisions on both sides.
 Before explaining a difference under about 10%, read the per-fork means (`primaryMetric.rawData` in the JMH JSON). If
 a few forks carry it, rerun with 15 to 20 forks per side and compare the medians.
 
+## Keep the machine quiet for the whole run
+
+Other work on the machine during a round makes that round slower and widens its error bars. On #11734, the last
+Scala 2.13 round of the PR ran while several git worktrees were being checked out: `runFoldWhileZIO` at chunk
+size 16 measured 237 ops/s against 315 in the first round, and its row became "within noise". Hold the machine for
+the whole A/B (builds, checkouts and other benchmarks wait), and when a round was disturbed anyway, say so next to the
+numbers or rerun it.
+
 ## Report honestly
 
 - Mark a change "within noise" when the error bars overlap, and say so in the table.
