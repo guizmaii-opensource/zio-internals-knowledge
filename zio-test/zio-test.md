@@ -29,6 +29,16 @@ the suite (#11729):
     MiMa stays clean on Scala 3.
   - Two suspended messages are equal only if they share the same thunk. Nothing in zio-test compares messages.
   - Behaviour change: an assertion on a value whose `toString` throws used to die even when it passed.
+  - Build a suspended message when the assertion fails, not when the report renders it: a mutable value would
+    otherwise show its state at render time. The first point where zio-test knows an assertion failed is
+    `TestResult#failures`; building the messages there keeps the timing of `series/2.x` and costs passing
+    assertions nothing (#11744).
+  - Some report paths render the raw `result.result`, not the pruned trace that `failures` returns: a
+    `RuntimeFailure`, and the JUnit runners. Anything built "for the report" must walk the raw trace.
+  - Building must reach nested suspended parts: the classic `equalTo` puts `ErrorMessage.pretty` inside its own
+    suspended message.
+- Two PRs that add code at the same spot of a file conflict even when the code is unrelated. Before pushing a PR
+  that shares files with a sibling PR, run `git merge-tree` against the sibling's head.
 
 ## Rendering
 
