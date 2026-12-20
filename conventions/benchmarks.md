@@ -116,3 +116,16 @@ numbers get closed until they have some (#9482, #9589).
   settings of a table in #11717 could only be recovered from old session notes.
 - A class's `@Fork`/`@Warmup` annotations and the settings a description states must agree; when they differ, pass
   the stated settings on the command line and say so.
+
+## Isolate each change of a PR that a benchmark slows down
+
+A pattern that repeats in two separate measurements is not noise, even when some of its rows are within the error
+bars. #11730's `bufferSliding` was faster at chunk size 1 and slower at 16 and 4,096 twice in a row. To find the cause,
+benchmark the PR against the PR with one change reverted (a local commit, never pushed), on the slow benchmark only,
+with 3 rounds. There it showed that one change caused both effects: allocating the `bufferSignal` producer's promise on
+demand made `bufferSliding` 9% faster at chunk size 1 and 9% to 13% slower at 16 and 4,096. That is surprising,
+because `bufferSliding` rechunks to single elements, so the producer runs the same number of times at every chunk size.
+The cause was not found; the change was reverted (21cb2d2f4), since larger chunks are the common case.
+
+Removing an effect step from a per-element loop is not always faster: it can change how two fibers interleave, and
+the result can depend on what runs upstream. Measure each such change on its own before keeping it.
