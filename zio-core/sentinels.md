@@ -57,6 +57,13 @@ backs `isInterrupted`, `failureOption`, `dieOption`, `failureTraceOption` and `i
 call in error handling, retries, logging and HTTP middleware, once per failure. Hoisting `f.lift` out of the loop
 still allocates one lifted function per call, where the sentinel allocates nothing.
 
+Later measurement weakened that argument, and the sentinel stays anyway. In #11740, `isInterrupted`,
+`failureOption` and the other accessors stopped going through `find` (only `dieOption` and direct `find` calls
+remain), and `findFailThenDie` measured 40 -> 40 B/op: the JIT already removed `lift`'s allocations on the base.
+Jules kept the `NoValue` version of `find` in #11740 regardless (2026-12-20): "Keep it. The NoValue will become a
+common pattern." So don't drop a `NoValue` use only because it measures no gain; keep it consistent with the other
+uses, and say in the description what the benchmark shows.
+
 `null` still doesn't work for `scanReduce` ([comment][kyri-null]): see above.
 
 ## Earlier positions
