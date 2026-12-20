@@ -34,6 +34,11 @@ top of the PR that moves ZIO to Scala 3.9), base the branch on that PR's branch 
 
 If the upstream branch cannot be pushed to, the PR can still target the upstream PR's branch from a fork.
 
+When a PR builds on another open PR of yours, start its branch from that PR's commits; don't copy them. #11748
+carried copies of #11747's commits under other hashes, so the two conflicted, and whichever merged second needed a
+rebase. It was rebased onto #11747 and force-pushed (Jules, 2026-12-20); its description says which commits to
+review and that #11747 merges first.
+
 Source: zio/zio#11770 (2026-12-14).
 
 ## Before pushing
