@@ -58,6 +58,15 @@ Source: zio/zio#11770 (2026-12-14).
   patterns, a loop that pushed more than it needed to, and branches that read badly
   ([Cause](../zio-core/cause.md)). For each changed line ask: is it still needed after the later commits? does the
   comment describe the code as it is now? does it follow the rules on these pages? could it allocate or branch less?
+  Is there a simpler or more consistent form: arms that do the same thing merged into one
+  (`case null | _: Exit.Success[?] =>`), the helper the rest of the method already uses, no line kept "as on the
+  base" without a reason? On [#11825](https://github.com/zio/zio/pull/11825) the review missed all three.
+- Check every "this test pins X" claim by removing X locally and watching the test fail. On
+  [#11825](https://github.com/zio/zio/pull/11825) a test said to pin a `ZIO.suspendSucceed` passed without it: three
+  of `readUpstream`'s four callers only re-fail, so only a reader behind a bridge (`mapOutZIOPar`) shows the
+  difference, where it hangs.
+- A PR written by someone else (another contributor, a helper script, an agent) gets this full review before it is
+  opened: the author's own report is not a review.
 
 ## Descriptions
 
