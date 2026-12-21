@@ -98,6 +98,11 @@ Before calling behaviour a bug or not, read the scaladoc and `git blame` the lin
 that only describes what the code does is not a decision to keep it: the array chunk offset behaviour described in
 #11520 is still a bug (Jules, 2026-12-17). #11785 calls it a bug and cites #11520 as where it is described.
 
+`git blame` shows only the last change to a line. Before calling a line a leftover, find the commit that added it with
+`git log -S'<text>'` and read that PR. #11742 called the `TestExecutor` println "a leftover debug print from #7142",
+but #7142 only added its `CR: ` prefix. #6700 added the line on purpose, to fix #6694: when sbt is stopped with
+ctrl-c it prints no summary, so the println is how the interrupted tests get reported (Jules, 2026-12-21).
+
 ## Keep PRs moving
 
 Idle PRs get closed "to clean up the queue": answer reviews promptly (#9482, #9791).
