@@ -37,3 +37,12 @@ example `nonFlaky(3000)`) before changing anything in `core`.
 
 A waiting operation must suspend on a promise (`take`), never loop on `takeUpTo` or `poll`: #9768 turned
 `takeBetween` into a busy loop.
+
+## A consumer that is handed an item must not lose it on interruption
+
+- `Queue#take` (#10116) can put an item back when its taker is interrupted; a `Hub` subscription can't, because a
+  subscription only moves forward. So in `Hub`, a publisher claims the waiting subscriber (a CAS on a small `Poller`
+  state: waiting, claimed, gave up) before it polls the subscription for it, and a subscriber that gives up after
+  being claimed waits for the publisher and returns the item (#11823). Copying #10116's `uninterruptibleMask` alone
+  still lost items in its own race test, at repetition 6 and 35.
+- A race test at `nonFlaky(100000)` is not enough on its own: pair it with a deterministic test on a manual executor.

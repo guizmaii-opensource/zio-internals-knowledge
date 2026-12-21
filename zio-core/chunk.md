@@ -100,3 +100,10 @@ None of them depends on the operations that ignored the window, so #11785 change
 - `Update.chunkIterator` copies the chunk through `toArray`, so it carries the same bug.
 - `Chunk.fromIterable(list)` builds an array-backed chunk; `Chunk.fromIterable(list.toVector)` doesn't. Use the
   latter when a test needs a chunk that is not array-backed.
+
+## Arrays sized from one element's class
+
+- `Chunk#flatMap` sized its result with the class tag of the first non-empty inner chunk, and threw
+  `ClassCastException` or `ArrayStoreException` when the elements were of different classes, as `++` did before
+  #9060. The fix (#11822) copies again into an `Array[AnyRef]` when the copy throws.
+- On Scala.js a bad array store is an `UndefinedBehaviorError`, which can't be caught: such tests are `jvmOnly`.
