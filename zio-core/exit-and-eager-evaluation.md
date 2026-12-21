@@ -57,6 +57,13 @@ result.flatMap(z2 => continue(z2))
 If none of the results is an `Exit`, every step goes through `flatMap` and the runtime, which is stack safe as it
 always was.
 
+The same holds for `foldCauseZIO`, `foldZIO` and every other combinator `Exit` overrides. Removing a
+`ZIO.suspendSucceed` "because the continuation is called by the run loop" is only safe when the effect is not an
+`Exit`: `ChannelExecutor.readUpstream` overflowed on 100,000 `Exit.succeed` effects in a row once its continuation
+read directly (#11825). The upstream executor turns a `FromZIO` of an `Exit` into `ChannelState.Effect(Exit.unit)`,
+so completed effects do reach that code. Tests with `ZIO.succeed` don't catch it: test with `Exit.succeed`, and with
+many of them in a row, without the step that would otherwise unwind the stack (here, a write) between them.
+
 ## 3. A thrown exception is a defect only inside an effect
 
 `ZIO.succeed(f(x))` turns a throw from `f` into a defect when the effect runs. `Exit.succeed(f(x))` evaluates `f(x)`
