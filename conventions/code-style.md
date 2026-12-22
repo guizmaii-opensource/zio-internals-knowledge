@@ -90,6 +90,17 @@ a `flatMap` and an allocation per pull. Allocate the array inside the effect tha
 
 Source: zio/zio#11726, correction during review (2026-12-13).
 
+The same question applies to every effect a change keeps or introduces: does it need to be an effect at all? In
+#11732 the user had to point out, one by one, effects that a mechanical rewrite had kept: `ZIO.attempt(file.toPath)`
+before a by-name `fromPath`, `ZIO.attempt(new PipedOutputStream())`, the `Promise`/`Queue` effects of `drainFork` and
+`tapSink`, four effects per read in `fromPath`. Before pushing, check each rewritten site for this, and bring the same
+change to every other site with the same shape (2026-12-22).
+
+## Multi-line `unwrap` arguments use braces
+
+`ZStream.unwrap { ... }` / `ZChannel.unwrap { ... }` when the argument spans several lines, not `unwrap(...)`
+(the user, #11732, 2026-12-22).
+
 ## Don't use exceptions plus effect combinators for control flow
 
 ```scala

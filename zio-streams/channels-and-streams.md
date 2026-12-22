@@ -9,8 +9,14 @@ allocation (#11732).
 
 - To read by-name parameters once per run: `ZStream.suspend` / `ZChannel.suspend`.
 - To run an effect once, then stream: `ZStream.unwrap(zio.map(f))`, a single fold with no per-chunk cost.
-- Keep the layer only where it does something: `acquireReleaseWith(...).flatMap` and `scoped(...).flatMap` hold the
-  scope open.
+- To hold a resource open while the stream runs: `ZChannel.acquireReleaseWith(acquire)(release)(use)`. It releases
+  when the channel ends (success, failure or interruption) and adds no per-chunk layer. `ZStream.acquireReleaseWith(..)
+  .flatMap` and `ZStream.scoped(..).flatMap` are `concatMap`s too: they do not need the layer to keep the scope open
+  (#11732; an earlier version of this note said they did, which was wrong).
+- If the effect only allocates (a buffer, a `Promise`, a `Queue`), it is not needed at all: `ZStream.suspend` with
+  `Promise.unsafe.make(FiberId.None)` / `Queue.unsafe.bounded(n, FiberId.None)`. A `flatMap` lambda already runs once
+  per run, so a `suspend` inside it is redundant.
+- From a platform file, `new ZStream(channel)` does not compile (private constructor): use `ZStream.fromChannel`.
 
 ## Per-pull effects add up
 
@@ -60,6 +66,14 @@ faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the p
   cache means disk I/O on a compute thread. A warm-cache benchmark doesn't show it. Asked Kyri whether that's
   acceptable ([reply](https://github.com/zio/zio/pull/11726#discussion_r4956321723)).
 - Put `ready()` inside the suspended effect: `repeatZIOChunkOption` builds its effect once and reruns it.
+- A reused `ByteBuffer` needs `clear()` after each chunk is copied out. `Chunk.fromByteBuffer` restores the position
+  but not the limit, so `flip()` alone caps every later read at the size of the last short read. `fromPath` and
+  `Connection#read` had this bug since ZIO 1 (#3697); regular files hide it, since they only read short at the end.
+  Test it with `toPull`: read, append to the file, read again (#11732).
+- An exception thrown inside `ZIO.suspendSucceed` already makes the fiber die: in a `try`/`catch` that fails on
+  `IOException`, a `case t if nonFatal(t) => Exit.die(t)` changes nothing (#11732).
+- `unfoldChunkZIO` allocates a `Some`, a tuple and often a boxed state per step. For a hot loop (`Connection#read`),
+  write the channel loop directly, with one `CompletionHandler` per run and the callback as its attachment (#11732).
 
 ## Don't stop early: an empty chunk is not the end
 
