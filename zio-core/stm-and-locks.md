@@ -79,6 +79,16 @@ The same leak was in the default lock's `withReadLock` and `withWriteLock` on `s
 marker `Trace`). The signal is then in the inbox just before the drain. It failed 3 out of 3 on the unfixed code,
 where race tests had passed 0 out of 400.
 
+The review of #11809 (2026-12-22) found two gaps in such tests:
+- A test for a leak fix must also pin what the fix keeps. `ZIO.acquireReleaseWith(acquire.commit)(release)(use)`
+  stops the leak too, but makes waiting for a held lock uninterruptible, and the leak tests passed with it. Add a test
+  that interrupts a fiber waiting for a lock another fiber holds and checks that `interrupt` returns (under
+  `timeout`): it fails on the uninterruptible version.
+- A supervisor test must assert its precondition when it acts: record the lock state at the moment it sends the
+  signal (read it with `ZSTM.internal.tryCommitSync`, without running a fiber), and assert the lock was held then.
+  Otherwise, if the signal ever arrives before the acquisition, the lock stays free and the test passes without
+  testing anything.
+
 ## Don't do work while a transaction is being built
 
 `ZSTM.collectFirst`, `exists`, `forall` and `foreachDiscard` called `as.iterator` through the strict
