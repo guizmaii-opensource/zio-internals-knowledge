@@ -94,8 +94,8 @@ goes on as if nothing happened. `ZChannel.run` (`zio *> interpret(...)`) and the
 (`write(1).ensuring(ZIO.die(e)) *> write(2)` collected `Chunk(1, 2)`). `runCollect`, `mapOut`, `concatMap`,
 `ZStream#flatMap` and `zip` all read through `read`; `ZPipeline.fromFunction` reads through `readCh`; `merge` already
 failed. The same path turned `stream.ensuring(f).orDie` into a typed `Fail` (the `orDie` handler throws inside the
-effect that runs the finalizer, `ZIO.succeed(doneHalt(cause))`). Fixed in [#11842](https://github.com/zio/zio/pull/11842).
-A channel continued with `flatMap` and `ensuringWith` (no `concatAll` around it) reaches this path, so such a change
+effect that runs the finalizer, `ZIO.succeed(doneHalt(cause))`).
+Fixed in [#11842](https://github.com/zio/zio/pull/11842). A channel continued with `flatMap` and `ensuringWith` (no `concatAll` around it) reaches this path, so such a change
 needs #11842 first. To test a channel driver, put a dying finalizer in
 its upstream, followed by another element, and assert the defect appears once and the finalizer ran once.
 
