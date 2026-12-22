@@ -72,6 +72,11 @@ Source: zio/zio#11770 (2026-12-14).
   difference, where it hangs.
 - A PR written by someone else (another contributor, a helper script, an agent) gets this full review before it is
   opened: the author's own report is not a review.
+- Before re-optimising an open PR, read its description's verification table and the knowledge page of its area: the
+  idea may already have been tried. On 2026-12-22 the re-review of
+  [#11823](https://github.com/zio/zio/pull/11823) moved `Hub#take`'s fast path out of the mask to win back its 5%,
+  although the PR's own table and [concurrency](../zio-core/concurrency.md) both said that this loses items. When
+  code looks slower than it needs to be for a reason found by a test, say so in a comment at that code.
 
 ## Descriptions
 
