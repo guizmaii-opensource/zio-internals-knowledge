@@ -36,6 +36,7 @@ See [code style](../conventions/code-style.md) and [pull requests](../convention
 - stack on the PR you were asked to stack on (#11770).
 - ask, for every effect kept or introduced, whether it needs to be an effect; bring the fix to every site of the same
   shape without waiting to be asked; braces for multi-line `unwrap` (#11732, 2026-12-22).
+- never return an `Exit` from a public method: it makes a lazy result eager (#11832, 2026-12-22).
 
 ## Kyri's review of #11726, #11728, #11729, #11731 (2026-12-15, answered 2026-12-17)
 

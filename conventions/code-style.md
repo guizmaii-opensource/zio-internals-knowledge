@@ -96,6 +96,16 @@ before a by-name `fromPath`, `ZIO.attempt(new PipedOutputStream())`, the `Promis
 `tapSink`, four effects per read in `fromPath`. Before pushing, check each rewritten site for this, and bring the same
 change to every other site with the same shape (2026-12-22).
 
+## `Exit.succeed` only where ZIO consumes the effect, never as a public method's result
+
+A public method that returns a `ZIO` promises a lazy description: nothing is evaluated until the effect runs, and
+each run evaluates it again. `Exit.succeed(expr)` evaluates `expr` when the method is called, so returning it from a
+public method changes when the user's code (or anything in `expr`) runs. Use `Exit.succeed`, `Exit.unit`,
+`Exit.emptyChunk` or `ZIO.successFn` only for effects that ZIO's own internals consume: continuations, `flatMap` /
+`foldZIO` callbacks, `modify(...).flatten` state updates, `push` functions, channel loops. A public result stays
+`ZIO.succeed(...)`, even for a constant (the user, on #11832, 2026-12-22: `Chunk#collectZIO` and `Fiber#children`
+had to go back to `ZIO.succeed(Chunk.empty)`).
+
 ## Multi-line `unwrap` arguments use braces
 
 `ZStream.unwrap { ... }` / `ZChannel.unwrap { ... }` when the argument spans several lines, not `unwrap(...)`
