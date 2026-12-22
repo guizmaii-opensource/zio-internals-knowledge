@@ -61,6 +61,11 @@ Source: zio/zio#11770 (2026-12-14).
   Is there a simpler or more consistent form: arms that do the same thing merged into one
   (`case null | _: Exit.Success[?] =>`), the helper the rest of the method already uses, no line kept "as on the
   base" without a reason? On [#11825](https://github.com/zio/zio/pull/11825) the review missed all three.
+- For every `ZIO.succeed` turned into `Exit.succeed` / `Exit.unit` / `Exit.emptyChunk` / `ZIO.successFn`, find where
+  the effect goes. If a public method can return it to the caller, keep `ZIO.succeed`: the caller is promised a lazy
+  description, and an `Exit` is evaluated when the method is called
+  ([code style](code-style.md#exitsucceed-only-where-zio-consumes-the-effect-never-as-a-public-methods-result)).
+  #11832 changed five public results this way and was closed (2026-12-22).
 - Check every "this test pins X" claim by removing X locally and watching the test fail. On
   [#11825](https://github.com/zio/zio/pull/11825) a test said to pin a `ZIO.suspendSucceed` passed without it: three
   of `readUpstream`'s four callers only re-fail, so only a reader behind a bridge (`mapOutZIOPar`) shows the
