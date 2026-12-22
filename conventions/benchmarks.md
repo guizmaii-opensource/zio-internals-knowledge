@@ -129,3 +129,14 @@ The cause was not found; the change was reverted (21cb2d2f4), since larger chunk
 
 Removing an effect step from a per-element loop is not always faster: it can change how two fibers interleave, and
 the result can depend on what runs upstream. Measure each such change on its own before keeping it.
+
+## Read the unit and the class before reading a change
+
+- A summary script must read `scoreUnit`: for `ns/op` (average time), lower is better, so a higher score is a slowdown
+  only for `ops/s`. A script that treated every score as throughput reported `ChunkCreationBenchmarks.chunkCreate02`
+  as 21% slower when it was 21% faster (#11821).
+- Key results by class and method, not by method alone: `ChunkFlatMapBenchmarks.flatMap` and
+  `MixedChunkBenchmarks.flatMap` were averaged together and read as a 14% slowdown (#11822).
+- When one benchmark moves a lot and another that does the same work does not, compare the two before claiming a gain:
+  `ChunkFlatMapBenchmarks.flatMap` went from 10.7 to 5.8 µs, the time `MixedChunkBenchmarks.flatMapMaterialized`
+  already had on the base. That was a JIT outlier of one benchmark on the base, not a faster `flatMap`.
