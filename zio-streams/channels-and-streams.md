@@ -84,6 +84,17 @@ In a channel loop, end only on upstream done; on an empty chunk, read on.
 Similarly, an encoder that fills its output buffer must keep coding while the coder reports an overflow, and emit the
 output with the chunk that produced it, instead of holding it back until the next chunk arrives (#11747).
 
+## A failed upstream effect ends the upstream
+
+In `ChannelExecutor`, a `ChannelState.Effect` that fails means its executor is finished with that failure: its own
+state was not updated by the failed effect (a dying finalizer in `doneSucceed`, for example), so running it again
+goes on as if nothing happened. Every driver must stop there: `ZChannel.run` (`zio *> interpret(...)`), the bridge
+drainer (`bridgeInput.error`), and `readUpstream`'s `read` and `execToPullingChannel`'s `readCh`, which on
+`series/2.x` gave the failure to the reader and then read the upstream again, so the next element replaced it
+(`write(1).ensuring(ZIO.die(e)) *> write(2)` collected `Chunk(1, 2)`). Fixed in
+[#11842](https://github.com/zio/zio/pull/11842). Each driver of a `ChannelState` needs a test with a dying finalizer:
+`runCollect` covers `read`, `ZPipeline.fromFunction` covers `readCh`.
+
 ## By-name parameters read in loops
 
 `ZPipeline.splitOn` read its by-name `delimiter` inside the per-element loop, and `splitOn` builds the delimiter
