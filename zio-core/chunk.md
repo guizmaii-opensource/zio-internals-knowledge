@@ -110,10 +110,11 @@ None of them depends on the operations that ignored the window, so #11785 change
 
 ## `ChunkIterator.Iterator` ignores the index (2026-12-23)
 
-The `chunkIterator` of a `VectorChunk` (`ChunkIterator.fromVector`, also reached through `sliceIterator` when a slice
-of a `VectorChunk` is iterated) wraps a stateful `scala.Iterator`: `nextAt` consumes the next element whatever the index, and `hasNextAt` is
-`iterator.hasNext`. So after reading element `i` of an `n`-element chunk, `hasNextAt(i)` answers for `i + 1`, not `i`.
-Code that stops on an element and then asks `hasNextAt(index)` to know whether it reached the end gets the wrong
-answer: the first `Chunk#filter` keep-all prototype returned `Chunk(2)` for `Chunk.fromIterable(Vector(2)).filter(_ =>
-false)`. Compare the index with `length` instead, and re-read a prefix through a fresh `chunkIterator`. Test any new
-generic `Chunk` loop on a `Chunk.fromIterable(vector)`, not only on array chunks.
+The `chunkIterator` of a `VectorChunk` (`ChunkIterator.fromVector`, also reached through `sliceIterator` when a slice of
+a `VectorChunk` is iterated) wraps a stateful `scala.Iterator`: `nextAt` consumes the next element whatever the index,
+and `hasNextAt` is `iterator.hasNext`. So after reading element `i` of an `n`-element chunk, `hasNextAt(i)` answers for
+`i + 1`, not `i`. Code that stops on an element and then asks `hasNextAt(index)` to know whether it reached the end gets
+the wrong answer: the first `Chunk#filter` keep-all prototype returned `Chunk(2)` for
+`Chunk.fromIterable(Vector(2)).filter(_ => false)`. Compare the index with `length` instead, and re-read a prefix
+through a fresh `chunkIterator`. Test any new generic `Chunk` loop on a `Chunk.fromIterable(vector)`, not only on array
+chunks.
