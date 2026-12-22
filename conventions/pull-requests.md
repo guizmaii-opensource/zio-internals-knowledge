@@ -76,13 +76,19 @@ Source: zio/zio#11770 (2026-12-14).
 ## Descriptions
 
 - Say what changed, why, and how it was verified. Back every performance claim with a benchmark table: base branch
-  versus PR, same machine, same settings, with error bars. Mark changes whose error bars overlap "within noise",
-  and report slowdowns instead of leaving them out.
+  versus PR, same machine, same settings, with error bars. Write "(within noise)" after a change when its two rounds
+  disagree on the direction or its ± ranges overlap; no other marker (no `*`). Report slowdowns instead of leaving
+  them out, and check the prose against those verdicts.
+- Describe only what is in the PR. No history: no reverted changes, no "a first version did X", no variants measured
+  and not kept, no "moved out of this PR" lists, no tables of an earlier commit. The user, 2026-12-22: "Don't keep
+  things which are not in the PR". The exception is a section the user asks for (#11740's "Variants tried and not
+  kept"). When a change is reverted, also drop the tests and benchmarks that only covered it (#11797's `modifySome`).
+- When an A/B finishes, put its tables in the description the same day. On 2026-12-22 seven finished runs had never
+  been folded in (#11771, #11796, #11797, #11802, #11805, #11824, #11825) and #11823's still said "queued".
 - Explain any claim a reviewer could question. "Results that are already available are consumed in place, which
   keeps the loop stack safe" drew "what if none are already available?" and "why would they overflow the stack?":
   say what happens in each case and why.
-- When a later measurement contradicts the description, correct the description and say why the first number was
-  wrong (see the `bufferSliding` story in [benchmarks](benchmarks.md)).
+- When a later measurement contradicts the description, replace the numbers with the new ones.
 - Commits and PRs carry the author's name only: no tool attribution, no "generated with" footers, no extra
   co-author trailers.
 
