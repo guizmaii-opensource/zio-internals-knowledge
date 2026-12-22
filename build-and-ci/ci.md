@@ -10,6 +10,7 @@ Read the failing job's log before re-running it. Known causes of red checks on z
 | `MavenJunitSpec` fails on a missing surefire report | Maven, run by the spec, rate-limited by Maven Central; and Maven caches failed downloads for a day in `*.lastUpdated` files, so in-process retries fail at once | re-run; #11768 caches `~/.m2`, #11772 makes retries download again (`-U`) |
 | `OneShotSpec`, `TestClockSpecJVM`, `ZIOSpecJVM` race test | timing assumptions in tests | fixed by #11723, #11724, #11725 |
 | the same check fails on the base PR | the base branch | not yours: say so on the PR |
+| `ConfigSpec / Secret / timing vulnerabilities / leak length inverted` fails after "retried: 100" (seen on Native, [#11809](https://github.com/zio/zio/pull/11809), 2026-12-22) | a wall-clock timing comparison, already `@@ flaky` | re-run the job |
 
 A compile error is never a flake. A CI watcher that re-runs failed jobs must check for compile errors first.
 
