@@ -43,3 +43,22 @@ The test prepends the UTF-16LE BOM (`FF FE`) to random bytes. When those bytes s
 with `FF FE 00 00`, the UTF-32LE BOM, and `utfDecode` rightly decodes it as UTF-32LE: 10 zero bytes come back as 4.
 The failure depends only on the generated input, not on the change under test (seen on #11785, 2026-12-17). Rerun
 the job; a fix belongs in the test's `fixIfGeneratedBytesBeginWithBom`, which only handles an empty `bom`.
+
+## Watch the CI of draft PRs too (2026-12-23)
+
+Five drafts (#11745, #11746, #11771, #11819 and others) stayed red for two or three days because only the ready PRs'
+CI was checked. Every failure was a test that only fails on a platform or Scala version not run locally:
+
+- **Pinned floating-point values.** `math.log` (`java.lang.Math.log`) may differ in the last bit between CPUs: values
+  pinned on an ARM Mac differed by one ulp on CI's x86 Linux. `math.sqrt` is correctly rounded and safe. Compare such
+  values with a tolerance; pin the rest exactly.
+- **Scala Native's `Pattern.quote`** is `"\\Q" + s + "\\E"`: it doesn't escape an `\E` inside `s`, and the RE2 engine
+  rejects the result. Any ZIO code that quotes a user string (`ConfigProvider`'s delimiters) fails on Native for a
+  string containing `\E`, on `series/2.x` too.
+- **Scala 2.12's `Range.iterator`** calls `length` (`IndexedSeqLike.iterator`), which throws for a range of more than
+  `Int.MaxValue` elements. 2.13 and 3 iterate it lazily.
+- **Scala.js's stack** can't take 3,000 nested `Schedule` `&&` or `andThen` (fine at 2,000), on `series/2.x` too: a
+  step goes through every level. Stack-depth tests need a smaller depth on JS.
+
+Before calling a new test's platform failure a regression, run it on the base for that platform (a probe spec copied
+into a worktree at the merge-base settles it in minutes).
