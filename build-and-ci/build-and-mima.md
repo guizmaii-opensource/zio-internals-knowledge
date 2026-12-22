@@ -86,6 +86,10 @@ APIs that exist on every Scala version the build targets (#9900).
   names in `build.sbt` plus the platform suffix.
 - A source line number taken from `series/2.x` may already be gone on a PR's head. Before acting on a line number,
   check it on the branch you are changing (the `succeed(x).flatMap` sites #11726 had already removed).
+- Test code that compiles on 2.13 and 3 can fail on 2.12 (2026-12-22, the observer-order test of the `.reverse`
+  audit): `javaCollection.toArray` is Java's `toArray(): Array[Object]` there, so comparing its `toList` with a
+  `List[Int]` does not type-check; use `Chunk.fromJavaIterable`. `f(x): Unit` to drop a result is a fatal
+  "discarded non-Unit value" there; write `{ f(x); () }`. Compile the tests on 2.12 before pushing a new test.
 
 ## No compatibility break on `series/2.x`; breaks go on top of the Scala 3.9 update
 
