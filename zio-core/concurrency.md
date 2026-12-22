@@ -46,3 +46,9 @@ A waiting operation must suspend on a promise (`take`), never loop on `takeUpTo`
   being claimed waits for the publisher and returns the item (#11823). Copying #10116's `uninterruptibleMask` alone
   still lost items in its own race test, at repetition 6 and 35.
 - A race test at `nonFlaky(100000)` is not enough on its own: pair it with a deterministic test on a manual executor.
+- The fast path needs the mask too: an item polled with interruption enabled is lost if an interrupt signal arrives
+  before the caller's continuation runs. Removing it from `Hub#take` fails the race test at repetition 1493.
+- The mask is not free: about 88 bytes per call (its function, the `UpdateRuntimeFlagsWithin`, the frame that
+  restores the flags). In `Hub#take` it made the sequential benchmarks 16 to 22% slower. Pay for it with what the fast
+  path does not need: look up the fiber id (`ZIO.fiberIdWith`) only on the path that waits (#11813 for `Queue#take`,
+  5214347b7 on #11823). That brought allocation back to the base and the slowdown to 4 to 6%.
