@@ -153,3 +153,9 @@ A red check is either yours to fix or a known flake to re-run; tell which before
 `series/2.x` has `dismiss_stale_reviews: true` and requires one approval. Any push after an approval, even a test,
 drops it. Before merging an approved PR, apply only description fixes; put optional code or test suggestions in a
 follow-up PR. Don't merge past the protection with `--admin`.
+
+## Title prefix (2026-12-25)
+
+A PR title starts with its kind: `Fix: `, `Perf: `, `Test: `, `Bench: `, `Feature: `, `Refactor: `, `CI: `, `Docs: `.
+A bug fix that also speeds things up is `Fix: `. The squash merge's subject keeps the prefixed title.
+
