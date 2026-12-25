@@ -42,8 +42,14 @@ Deploying as a single commit (`single-commit: true`) keeps it to one snapshot (#
 
 The test prepends the UTF-16LE BOM (`FF FE`) to random bytes. When those bytes start with `00 00`, the input starts
 with `FF FE 00 00`, the UTF-32LE BOM, and `utfDecode` rightly decodes it as UTF-32LE: 10 zero bytes come back as 4.
-The failure depends only on the generated input, not on the change under test (seen on #11785, 2026-12-17). Rerun
-the job; a fix belongs in the test's `fixIfGeneratedBytesBeginWithBom`, which only handles an empty `bom`.
+The failure depends only on the generated input, not on the change under test (seen on #11785, 2026-12-17, and on
+[#11840](https://github.com/zio/zio/pull/11840), 2026-12-25).
+
+Fixed on 2026-12-26 by [#11281](https://github.com/zio/zio/pull/11281), which drops every leading NUL from the
+generated data. A branch without that commit can still fail: rerun the job, or merge `series/2.x`.
+
+To review a fix for a rare random failure, run the spec with a generator that produces the bad input often, with the
+fix and without it. A green run with the normal generator proves nothing.
 
 ## Watch the CI of draft PRs too (2026-12-23)
 
