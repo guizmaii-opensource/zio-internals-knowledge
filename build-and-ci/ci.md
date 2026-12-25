@@ -11,6 +11,7 @@ Read the failing job's log before re-running it. Known causes of red checks on z
 | `OneShotSpec`, `TestClockSpecJVM`, `ZIOSpecJVM` race test | timing assumptions in tests | fixed by #11723, #11724, #11725 |
 | the same check fails on the base PR | the base branch | not yours: say so on the PR |
 | `ConfigSpec / Secret / timing vulnerabilities / *` (any of the three) fails after "retried: 100" on Native (2026-12-22: [#11809](https://github.com/zio/zio/pull/11809), [#11823](https://github.com/zio/zio/pull/11823), [#11841](https://github.com/zio/zio/pull/11841)) | a wall-clock timing comparison, already `@@ flaky`; all 100 retries fail within a second, so the cause holds for the whole run (runner, or `Secret#equals` on Native), not noise | re-run the job; investigated 2026-12-25, see [below](#configspec-secret-timing-tests-on-native-2026-12-25) |
+| `ZStreamSpec` / `mapZIOParUnordered` / "interrupts pending tasks when one of the tasks fails U" hits "Timeout of 2 m exceeded" | a hang on ARM when the whole spec runs, [#11250](https://github.com/zio/zio/issues/11250); seen locally on an Apple M3 Pro (2026-12-25) | not the PR's: run the spec again |
 
 A compile error is never a flake. A CI watcher that re-runs failed jobs must check for compile errors first.
 

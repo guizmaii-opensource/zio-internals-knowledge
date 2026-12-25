@@ -68,3 +68,12 @@ quadratic in the number of tests. Index the descriptors by unique id once per ru
 
 Search for debugging output before pushing: a stray `println("CR: ...")` reached `series/2.x` in zio-test's
 reporting code and had to be removed in its own PR.
+
+## `-t` in a mutation check: confirm what ran (2026-12-25)
+
+`testOnly X -- -t "term"` keeps the tests whose label, or the label of a suite above them, contains the term. A term
+taken from the suite you think the tests are in can match a test of the same name elsewhere instead: `-t "ensuring"`
+ran the 6 tests of `ensuringWith` and the test `ensuring`, none of the 3 new tests (in suite `finalizer`), and the
+"mutation check" passed. Use a phrase from the new tests' own names, and check that the count of tests run, and
+failed, is the one expected. "0 failed" from a mutation run is a red flag, not a result.
+

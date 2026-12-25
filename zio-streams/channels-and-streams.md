@@ -137,3 +137,20 @@ For an array chunk, copy with one `System.arraycopy` from `offset + position` ra
   result inside the loop's done handler (`ZSink.last`, #11773).
 - A `fromZIO(...)` inside a `for` over streams is a per-chunk concat layer, and so is the trailing `yield x`, which
   adds a `map` on every element.
+
+## Finalizers and `provideEnvironment` (2026-12-25, #11853, #11864)
+
+`ChannelExecutor` pops the finalizers that sit next to each other on its done stack as one group. A `Provide` pushes a
+finalizer of its own that restores the outer `providedEnv`, so it lands in the same group as the `ensuring` finalizers
+added outside it. Any code that runs such a group must read `providedEnv` per finalizer, as each starts: reading it
+once for the group (#9830, 2.1.18) gave the outer finalizers the inner environment, and killed the stream when the
+inner one lacked a service they need.
+
+Capturing the environment when `ensuring` adds its finalizer does not fix it: with no `Provide` outside, the captured
+value is `null`, and an enclosing provide still wins.
+
+The executor catches every `Throwable` around a continuation (`currentChannel = ZChannel.failCause(Cause.die(t))`),
+fatal ones included. Moving user code from a channel continuation into a ZIO (`ZStream.unwrap(ZIO.environmentWith(f))`
+instead of `ZStream.environment.flatMap(f)`) turns a fatal error thrown by it from a defect into a fatal error of the
+fiber: say so in the PR.
+
