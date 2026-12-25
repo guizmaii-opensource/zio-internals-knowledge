@@ -10,7 +10,7 @@ Read the failing job's log before re-running it. Known causes of red checks on z
 | `MavenJunitSpec` fails on a missing surefire report | Maven, run by the spec, rate-limited by Maven Central; and Maven caches failed downloads for a day in `*.lastUpdated` files, so in-process retries fail at once | re-run; #11768 caches `~/.m2`, #11772 makes retries download again (`-U`) |
 | `OneShotSpec`, `TestClockSpecJVM`, `ZIOSpecJVM` race test | timing assumptions in tests | fixed by #11723, #11724, #11725 |
 | the same check fails on the base PR | the base branch | not yours: say so on the PR |
-| `ConfigSpec / Secret / timing vulnerabilities / *` (any of the three) fails after "retried: 100" on Native (2026-12-22: [#11809](https://github.com/zio/zio/pull/11809), [#11823](https://github.com/zio/zio/pull/11823), [#11841](https://github.com/zio/zio/pull/11841)) | a wall-clock timing comparison, already `@@ flaky`; all 100 retries fail within a second, so the cause holds for the whole run (runner, or `Secret#equals` on Native), not noise | re-run the job; open question whether to skip it on Native or investigate |
+| `ConfigSpec / Secret / timing vulnerabilities / *` (any of the three) fails after "retried: 100" on Native (2026-12-22: [#11809](https://github.com/zio/zio/pull/11809), [#11823](https://github.com/zio/zio/pull/11823), [#11841](https://github.com/zio/zio/pull/11841)) | a wall-clock timing comparison, already `@@ flaky`; all 100 retries fail within a second, so the cause holds for the whole run (runner, or `Secret#equals` on Native), not noise | re-run the job; investigated 2026-12-25, see [below](#configspec-secret-timing-tests-on-native-2026-12-25) |
 
 A compile error is never a flake. A CI watcher that re-runs failed jobs must check for compile errors first.
 
@@ -62,3 +62,20 @@ CI was checked. Every failure was a test that only fails on a platform or Scala 
 
 Before calling a new test's platform failure a regression, run it on the base for that platform (a probe spec copied
 into a worktree at the merge-base settles it in minutes).
+
+## `ConfigSpec` Secret timing tests on Native (2026-12-25)
+
+Only "doesn't leak length" and "leak length inverted" fail, only on Native, and on `series/2.x` too. Over 82 Native1
+jobs (2026-12-20 to 24), each test either passed at once or failed all 100 retries, except "doesn't leak length",
+which also passed after 16 to 97 retries 7 times. It is not caused by Scala Native 0.5.14 (#11811): a run before it
+already needed 47 retries. The rate looks higher after it (12 of 68 runs against 1 of 14), on small samples.
+
+Cause of "doesn't leak length": `Secret#equals` is not constant time in the other secret's length. Past its end, the
+loop reads the constant `'a'` instead of `that.raw(i)`, so 1,000 of 11,000 iterations skip a load. Locally on Native
+(M3), the same-length comparison is a steady 2.4% slower (ratio 1.024, median of 20); the test's tolerance is 11%
+(`factor` 0.9), and some CI machines evidently exceed it. The JDK's `MessageDigest.isEqual` index,
+`((i - thatLength) >>> 31) * i`, always loads, with no branch on the lengths: locally the ratio drops to 0.995, and
+`equals` gets 13% faster.
+
+"leak length inverted" checks that the box test sees 10% more work (11,000 against 10,000 iterations); locally the
+ratio is 1.05 to 1.09, so a noisy machine can hide it. The `equals` change does not help it; a larger length gap would.
