@@ -159,3 +159,8 @@ follow-up PR. Don't merge past the protection with `--admin`.
 A PR title starts with its kind: `Fix: `, `Perf: `, `Test: `, `Bench: `, `Feature: `, `Refactor: `, `CI: `, `Docs: `.
 A bug fix that also speeds things up is `Fix: `. The squash merge's subject keeps the prefixed title.
 
+
+## Never claim a bounty (2026-12-25)
+
+Some issues have an Algora bounty. Never write `/claim #N` or `/attempt #N` in a PR, an issue or a comment. It is a
+settled rule, not a question to ask on each PR.
