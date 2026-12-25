@@ -77,3 +77,7 @@ ran the 6 tests of `ensuringWith` and the test `ensuring`, none of the 3 new tes
 "mutation check" passed. Use a phrase from the new tests' own names, and check that the count of tests run, and
 failed, is the one expected. "0 failed" from a mutation run is a red flag, not a result.
 
+## A mutation that breaks `timeout` hangs the suite (2026-12-26)
+
+zio-test uses `timeout` itself, so a mutant whose timeouts never interrupt hangs the run instead of failing a test. Run
+such mutants under an outer limit (`timeout 600 sbt ...`), and count a hang as "not proven" unless you know its cause.

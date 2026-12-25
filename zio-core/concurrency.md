@@ -52,3 +52,26 @@ A waiting operation must suspend on a promise (`take`), never loop on `takeUpTo`
   restores the flags). In `Hub#take` it made the sequential benchmarks 16 to 22% slower. Pay for it with what the fast
   path does not need: look up the fiber id (`ZIO.fiberIdWith`) only on the path that waits (#11813 for `Queue#take`,
   5214347b7 on #11823). That brought allocation back to the base and the slowdown to 4 to 6%.
+
+## Timeouts, child fibers and hand-overs (2026-12-26)
+
+From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
+
+- **A canceler must not wait for a child fiber.** The caller's finalizers then run only after the child's, which
+  deadlocks when a finalizer of the child waits for one of the caller's. https://github.com/zio/zio/pull/11445 and
+  https://github.com/zio/zio/pull/11449 hang that way. Interrupting a fiber already interrupts its children, so a
+  canceler is often not needed at all. Test with an effect whose finalizer waits for a finalizer of the caller.
+- **Don't start a child on the caller's stack** (`FiberRuntime#start`): the caller can't be interrupted while the
+  child runs without suspending, and nested calls overflow the stack. `Executor#submitAndYield` starts it on the
+  thread the caller is about to leave, which gives a good part of the speed without either problem.
+- **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
+- A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
+- A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.
+
+## Semaphores: the waiting state decides fairness (2026-12-26)
+
+- "Does anybody wait?" and "take the permits" must be one atomic step, or a new fiber gets ahead of the waiting ones.
+  One `AtomicLong` that is negative while fibers wait does both.
+- Releasing with `getAndAdd` is about twice as fast as a CAS loop when permits are free and several fibers compete.
+- Interrupting the first waiter must wake up the ones behind it that now fit. Test with a first waiter that asks for
+  more permits than are free.

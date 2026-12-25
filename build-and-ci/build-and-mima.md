@@ -97,3 +97,9 @@ Jules (2026-12-20): "We can't break compatibility on top of series/2.x branch bu
 update." A change that breaks source or binary compatibility is stacked on #11340 (base branch `scala-3.9` in
 zio/zio), as #11770 and #11801 are, never targeted at `series/2.x`. Widening a member from `private` to
 `private[zio]` is not a break: users still can't name it, and MiMa stays clean (#11805's `Chunk.Slice`).
+
+## Prove that MiMa compared something (2026-12-26)
+
+`mimaReportBinaryIssues` prints nothing when all is fine, and nothing either when it has no previous artifact to
+compare with. `sbt --client "show coreJVM/mimaPreviousArtifacts; show coreJVM/mimaFindBinaryIssues"` shows both: the
+second must print a map with the previous version as its key, and two empty lists.

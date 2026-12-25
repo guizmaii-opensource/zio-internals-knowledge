@@ -140,3 +140,9 @@ the result can depend on what runs upstream. Measure each such change on its own
 - When one benchmark moves a lot and another that does the same work does not, compare the two before claiming a gain:
   `ChunkFlatMapBenchmarks.flatMap` went from 10.7 to 5.8 µs, the time `MixedChunkBenchmarks.flatMapMaterialized`
   already had on the base. That was a JIT outlier of one benchmark on the base, not a faster `flatMap`.
+
+## Benchmark timeouts with and without another deadline (2026-12-26)
+
+`ScheduledThreadPoolExecutor` wakes its thread when a new task becomes the first of its queue. A benchmark whose
+deadline is the only one pays for that each time; an application usually has an earlier one pending. It changes which
+version wins, so measure both.
