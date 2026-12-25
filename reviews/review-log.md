@@ -63,3 +63,30 @@ Lessons, now in the topic pages:
   ([allocation](../zio-core/allocation-and-boxing.md#a-constructor-parameter-read-in-a-method-is-a-field));
 - before agreeing, look for the reviewer's earlier position on the same question (#9762);
 - answering a review: [pull requests](../conventions/pull-requests.md#answering-a-review).
+
+## khajavi's reviews of #11795, #11796, #11804, #11814, #11817 (2026-12-23, merged 2026-12-25)
+
+All five approved, each with randomised old-versus-new checks and mutations. His suggestions were all optional, and
+`series/2.x` dismisses an approval on any push, so the five were merged as approved and the suggestions went into
+follow-ups.
+
+| Comment | Outcome |
+|---|---|
+| [#11817 throwing `update` test](https://github.com/zio/zio/pull/11817#discussion_r5028720336) | Done in #11862 |
+| [#11817 `Proxy` test](https://github.com/zio/zio/pull/11817#discussion_r5028720350) | Done in #11862; his snippet did not compile (`delegate` ambiguous inside the `Proxy`) |
+| [#11814 benchmark params](https://github.com/zio/zio/pull/11814#discussion_r5031587479) | To do, with the `Chunk.single` follow-up |
+| [#11814 `Chunk.single` first](https://github.com/zio/zio/pull/11814#discussion_r5031587492) | To measure: he got 720 B → 352 B; my second commit had reverted it as saving nothing |
+| #11804 description nit (review body) | Description corrected |
+| [#11804 comment on the promise](https://github.com/zio/zio/pull/11804#discussion_r5032770593) | Done in #11862 |
+| [#11795 journal-check trade-off](https://github.com/zio/zio/pull/11795#discussion_r5035910341) | Added to the description |
+| [#11795 `toList` journal test](https://github.com/zio/zio/pull/11795#discussion_r5035910357) | Done in #11862, plus the same for `toChunk` |
+
+Lessons:
+
+- a push dismisses approvals on `series/2.x` (`dismiss_stale_reviews`): take optional suggestions in a follow-up and
+  edit only the description before merging ([pull requests](../conventions/pull-requests.md));
+- `ZIO.unit` is `succeed(())`, allocated once: it costs the same run-loop iteration as `Exit.unit`. Count iterations
+  before claiming a gain from `Exit.unit` ([Exit](../zio-core/exit-and-eager-evaluation.md));
+- a single-effect STM read gives up the journal check that `ZSTM.run` makes every 2,048 steps
+  ([STM](../zio-core/stm-and-locks.md));
+- a test snippet from a review still has to compile: run it before pushing.

@@ -147,3 +147,9 @@ A red check is either yours to fix or a known flake to re-run; tell which before
   makes that false. A fork compare link (`compare/<base-branch>...<branch>`) shows exactly the PR's own change.
 - When the same change sits in two PRs, keep it in the one that measures it and remove it from the other with an
   additive commit (`Cause#find` went to #11740 only).
+
+## A push dismisses the approval (2026-12-25)
+
+`series/2.x` has `dismiss_stale_reviews: true` and requires one approval. Any push after an approval, even a test,
+drops it. Before merging an approved PR, apply only description fixes; put optional code or test suggestions in a
+follow-up PR. Don't merge past the protection with `--admin`.

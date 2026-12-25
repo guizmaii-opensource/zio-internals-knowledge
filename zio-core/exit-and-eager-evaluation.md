@@ -95,3 +95,9 @@ suspended `ZIO`.
   `ZIO.fail*` where users see the failure (#10061).
 - Keep `ZIO.succeed` for side effects even when the parameter is by-name, as in `onInterrupt` (#10094, fixed in
   #10126).
+
+## `ZIO.unit` costs what `Exit.unit` costs (2026-12-25)
+
+`ZIO.unit` is `succeed(())(Trace.empty)`, built once. In the run loop, it and `Exit.unit` each take one iteration,
+and neither allocates. Replacing one with the other gains nothing measurable (khajavi on #11804). The gain in #11804
+came from `lock` going from 9 iterations to 3.

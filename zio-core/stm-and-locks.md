@@ -108,3 +108,13 @@ The same goes for `ZIO`: an effect value can run many times.
 `TMap.unsafe.make` set the size to `data.size` before de-duplicating with `toMap`, so `TMap.make("b" -> 2, "b" -> 3)`
 reported size 2, and stayed non-empty after its only key was deleted (#11737). Compute sizes from the de-duplicated
 data.
+
+## A single-effect read skips `ZSTM.run`'s journal check (2026-12-25)
+
+`ZSTM.run` checks the journal every `YieldOpCount` = 2,048 steps and retries at once if it is invalid. A read done as
+one `ZSTM.Effect` (`TArray.fold`, and `toList`/`toChunk` since #11795) is one step, so on a large array with writers
+that never pause it always finishes before noticing it must retry. khajavi measured 114–157 ms against 47–82 ms with
+10,000 elements and 3 writers; no slowdown at 100 or 1,000. Say so in the description of such a change.
+
+`Ref.Atomic.unsafe.modify` retries its compare-and-set and overwrites the lost attempt's `(b, a)` pair, so an object
+created in `f` (a `Promise` in `ReentrantLock.lock`, #11804) is never published by a lost attempt.
