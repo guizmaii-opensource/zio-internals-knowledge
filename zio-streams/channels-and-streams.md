@@ -138,6 +138,21 @@ For an array chunk, copy with one `System.arraycopy` from `offset + position` ra
 - A `fromZIO(...)` inside a `for` over streams is a per-chunk concat layer, and so is the trailing `yield x`, which
   adds a `map` on every element.
 
+## Share one continuation between the steps of a loop (2026-12-27, #11824, #11848)
+
+`write(x) *> loop` and `write(x).flatMap(_ => loop)` allocate a function and a `Fold.K` for each element. When every
+step continues the same way, build one `Fold.K` and reuse it.
+
+- If the loop has state, such as an index, hold it in a small private class that is itself the `Unit => ZChannel`
+  function. Create it in `ZChannel.suspend`: otherwise two runs of the same channel share the index. Test it by running
+  the channel twice.
+- Don't use a local `lazy val` for the recursion. In `writeChunk`, the version with one was up to 2.9% slower than a
+  `flatMap` per element; the class was never measurably slower, and both allocated 8% to 10% less in chunks of 16 and 4,096.
+- Scala 2 doesn't infer `Nothing` type arguments: write them out on `Fold` and `Fold.K`. It compiles without on Scala 3,
+  so check 2.12 and 2.13 too.
+- Less allocation at the same speed is worth keeping (Jules, 2026-12-26). Don't drop a variant only because it isn't
+  faster.
+
 ## Finalizers and `provideEnvironment` (2026-12-25, #11853, #11864)
 
 `ChannelExecutor` pops the finalizers that sit next to each other on its done stack as one group. A `Provide` pushes a

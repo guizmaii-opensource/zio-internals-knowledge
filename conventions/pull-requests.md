@@ -164,3 +164,14 @@ A bug fix that also speeds things up is `Fix: `. The squash merge's subject keep
 
 Some issues have an Algora bounty. Never write `/claim #N` or `/attempt #N` in a PR, an issue or a comment. It is a
 settled rule, not a question to ask on each PR.
+
+## Check a fact before writing it, not after (2026-12-26)
+
+Never write "if I remember correctly" in a review, a PR or an answer (Jules). Open the source, link the line, then write
+the sentence. The same goes for what a PR claims about a rerun: #11734 called a 13% slowdown "within noise" until a
+second run confirmed it.
+
+## Bigger breaking changes: the ZIO 2.2 list (2026-12-26)
+
+https://github.com/zio/zio/issues/11876 lists what needs a break. Each point has its own issue, titled `[2.2.0] ...`,
+and is linked from the list. Add new candidates there instead of dropping them because `series/2.x` can't take them.

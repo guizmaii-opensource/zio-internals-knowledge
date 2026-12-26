@@ -68,6 +68,18 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
 - A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.
 
+## A zero or negative timeout has no defined result today (2026-12-26)
+
+On `series/2.x`, `effect.timeout(Duration.Zero)` races the effect against a fiber that sleeps for zero time. Over 10,000
+runs, `ZIO.succeed(1)` won more than 99% of the time, 100 `flatMap`s 81% to 83%, and fork and join about 10%. The
+scaladoc promises `None` "if the timeout elapses before the effect has produced a value", and here it already has.
+
+- Jules: ZIO should be exact and deterministic. "Less often than today" is not an acceptable way to describe a change:
+  ask why there are odds at all, instead of preserving them.
+- The rule proposed for 2.2: behave as if the effect were interrupted before its first step. It breaks code that relies
+  on the effect starting, so it doesn't go on `series/2.x`.
+- Ignoring the timeout is not an option: a computed `deadline - now` that reaches zero would then run without a limit.
+
 ## Semaphores: the waiting state decides fairness (2026-12-26)
 
 - "Does anybody wait?" and "take the permits" must be one atomic step, or a new fiber gets ahead of the waiting ones.

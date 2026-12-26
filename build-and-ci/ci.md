@@ -21,6 +21,11 @@ Scala Steward's update PRs fail for real when a library drops support for a Scal
 magnolia 1.4.0 and scala-java-time 2.11.0 need Scala 3.9 while zio/zio builds with the 3.3 LTS line. Pin the
 dependency in the Steward configuration and close the update PR (#11769).
 
+Scala Steward also replaces version literals outside the dependencies. #11761 changed the `0.3` of the
+`approximatelyEquals` example into `0.16`, the version of `jcstress-core`. Read the whole diff of such a PR, and add the
+artifact to `updates.ignore` in `.scala-steward.conf`, or the bot does it again
+(https://github.com/zio/zio/pull/11904).
+
 ## Stacked PRs inherit the base's failures
 
 A PR stacked on another open PR fails whatever its base fails. Compare the failing job with the same job on the base

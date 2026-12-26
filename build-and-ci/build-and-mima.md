@@ -103,3 +103,12 @@ zio/zio), as #11770 and #11801 are, never targeted at `series/2.x`. Widening a m
 `mimaReportBinaryIssues` prints nothing when all is fine, and nothing either when it has no previous artifact to
 compare with. `sbt --client "show coreJVM/mimaPreviousArtifacts; show coreJVM/mimaFindBinaryIssues"` shows both: the
 second must print a map with the previous version as its key, and two empty lists.
+
+## Moving to sbt 2 (2026-12-26, https://github.com/zio/zio/issues/11900)
+
+Found by loading the build with sbt 2.1.4, not finished:
+
+- All our plugins exist for sbt 2 except `sbt-explicit-dependencies` and `sbt-jcstress`. CI doesn't run their tasks.
+- Build files are Scala 3: `project/*.scala` needs `{given, *}` in the plugin imports, and `%%%` becomes `%%`.
+- `Test / test` returns a `TestResult`, so `Test / test := (Test / compile).value` no longer compiles.
+- `test` is incremental and cached; `testFull` runs everything. Tasks are cached by default: `Def.uncached` opts out.

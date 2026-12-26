@@ -52,6 +52,10 @@ pushing any change to a hot path, including renames and readability changes.
 A local `lazy val` allocates a `scala.runtime.LazyRef` and goes through an initialisation check on every read. It is
 fine once per stream construction (mutually recursive `pull` and `loop` channels need it), not in a per-element path.
 
+`@threadUnsafe` (Scala 3 only) doesn't help there: it applies to `lazy val` fields, not to local ones. To share
+something between the steps of a loop, use a small class with plain fields instead: see "Share one continuation" in
+[Channels and streams](../zio-streams/channels-and-streams.md).
+
 ## `Option` and tuples on hot paths
 
 - `f.lift` allocates a function. Calling `f.lift(x)` per element allocates one per element; hoisting
@@ -107,3 +111,14 @@ The same shortcut in the local loop of `isInterruptedOnly` was +129% to +183% wi
 - benchmark the common case (a single leaf) as well as the case the change targets;
 - before growing a small hot method, consider keeping the hot path small and moving the rest into another method;
 - report the rejected variant and its numbers in the PR description.
+
+## Reading metrics: hashing can cost more than reading (2026-12-26)
+
+A snapshot of the metrics is a `Set[MetricPair]`, so each pair was hashed with the whole state of its metric: every
+bucket and every quantile, boxed. Hashing only `count` and `sum`, and sorting the samples of a summary in an
+`Array[Double]`, made it about 2.4 times as fast with a third of the allocation
+(https://github.com/zio/zio/pull/11903).
+
+- Before optimising what builds a `Set` or a `Map` key, look at what its `hashCode` reads.
+- A custom hash must agree with `==`: `java.lang.Double.hashCode` differs for `0.0` and `-0.0`, which are equal. `##`
+  handles both, and doesn't box a primitive `Double`. Pin it with a test.
