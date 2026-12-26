@@ -142,12 +142,17 @@ For an array chunk, copy with one `System.arraycopy` from `offset + position` ra
 
 `ChannelExecutor` pops the finalizers that sit next to each other on its done stack as one group. A `Provide` pushes a
 finalizer of its own that restores the outer `providedEnv`, so it lands in the same group as the `ensuring` finalizers
-added outside it. Any code that runs such a group must read `providedEnv` per finalizer, as each starts: reading it
-once for the group (#9830, 2.1.18) gave the outer finalizers the inner environment, and killed the stream when the
-inner one lacked a service they need.
+added outside it. Reading `providedEnv` once for the group (#9830, 2.1.18) gave the outer finalizers the inner
+environment, and killed the stream when the inner one lacked a service they need.
 
-Capturing the environment when `ensuring` adds its finalizer does not fix it: with no `Provide` outside, the captured
-value is `null`, and an enclosing provide still wins.
+Save the environment when `ensuring` adds its finalizer, and don't provide any to the group that runs them. Both halves
+are needed: with no `Provide` outside, the saved value is `null`, so an environment provided to the group would still
+win. Reading `providedEnv` as each finalizer starts is also correct, but it wraps the internal finalizer of `Provide`
+too: 13% to 15% slower and 19% more allocation inside a `provideEnvironment`. Saving it costs no measurable speed and
+about 1% more allocation. khajavi suggested it in https://github.com/zio/zio/pull/11864#discussion_r5055168905.
+
+Before removing an environment provided to a group, check every `addFinalizer`: `BracketOut` provides its own, and the
+pipe finalizers close executors that hold theirs.
 
 The executor catches every `Throwable` around a continuation (`currentChannel = ZChannel.failCause(Cause.die(t))`),
 fatal ones included. Moving user code from a channel continuation into a ZIO (`ZStream.unwrap(ZIO.environmentWith(f))`
