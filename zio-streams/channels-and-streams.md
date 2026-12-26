@@ -147,7 +147,8 @@ step continues the same way, build one `Fold.K` and reuse it.
   function. Create it in `ZChannel.suspend`: otherwise two runs of the same channel share the index. Test it by running
   the channel twice.
 - Don't use a local `lazy val` for the recursion. In `writeChunk`, the version with one was up to 2.9% slower than a
-  `flatMap` per element; the class was never measurably slower, and both allocated 8% to 10% less in chunks of 16 and 4,096.
+  `flatMap` per element; the class was never measurably slower. Both allocated 8% to 10% less in chunks of 16 and
+  4,096.
 - Scala 2 doesn't infer `Nothing` type arguments: write them out on `Fold` and `Fold.K`. It compiles without on Scala 3,
   so check 2.12 and 2.13 too.
 - Less allocation at the same speed is worth keeping (Jules, 2026-12-26). Don't drop a variant only because it isn't
