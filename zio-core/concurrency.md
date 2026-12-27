@@ -115,4 +115,11 @@ in the test, or it never slides.
 
 - Still open: `publishAll` on a bounded hub without subscribers waits for a slot that nobody frees, while `publish`
   returns at once. It can spin forever after a shutdown (https://github.com/zio/zio/pull/11227).
-- Still open, from reading: `Queue#take` doesn't check the shutdown flag again after it adds its promise.
+
+## Register first, then check the shutdown flag again (2026-12-28, https://github.com/zio/zio/pull/11946)
+
+- `shutdown` sets its flag, then interrupts the registered waiters. A waiter that checks the flag only before it
+  registers can miss both and wait forever. `Queue#take` had this bug; `Hub` and `offer` on a full queue check again.
+- Interrupting the promise after the second check is safe: if it already holds an item, `take` still returns it.
+- 100 repetitions of the existing race test didn't show it. 10,000 short `take`/`shutdown` pairs hung on the old code
+  (one run), and take less than 0.5 s with the fix.

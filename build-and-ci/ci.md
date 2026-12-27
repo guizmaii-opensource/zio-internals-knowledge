@@ -103,3 +103,8 @@ problem of the PR under test. https://github.com/zio/zio/pull/11908 opens the fi
 A new subclass of a sealed class that isn't a case class or a case object breaks compatibility on Scala 3 only: the
 compiler stops generating the `Mirror.Sum` of the parent, and its companion loses `ordinal`. Make the subclass a case
 class instead of adding a filter. Run `mimaChecks` with `++3.3.9` and `++2.13.18` before each push that adds a type.
+
+## Compile the tests on Scala 2.12 too (2026-12-28)
+
+`coreJVM/compile` on 2.12 doesn't cover a new test: run `coreTestsJVM/Test/compile`. The `assertTrue` macro of 2.12
+rejects `assertTrue(list.forall(identity))` with a type mismatch. Compute the boolean outside the assertion.

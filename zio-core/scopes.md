@@ -21,6 +21,6 @@
   otherwise forces the lazy `ref`, so each fresh tag is deserialized when it is compared with an equal cached one. A
   production profile showed 0.74 % of the allocations there. Ideas: keep parsed tags in the cached set, or a fast path
   in izumi-reflect. Measure with `ProvideLayerBenchmark -prof gc` first.
-- With the forks gone, a `++` still allocated 6.8 KB against 0.7 KB for `ZEnvironment#union`. The `MemoMap` made a promise,
-  a scope and a finalizer per layer. For the bytes of a single run, `getThreadAllocatedBytes` around `unsafe.run` in a
+- With the forks gone, a `++` still allocated 6.8 KB against 0.7 KB for `ZEnvironment#union`. The `MemoMap` made a
+  promise, a scope and a finalizer per layer. For the bytes of a single run, `getThreadAllocatedBytes` around `unsafe.run` in a
   loop is exact in a few seconds, and needs no quiet machine.
