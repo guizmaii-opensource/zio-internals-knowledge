@@ -129,3 +129,14 @@ the same transaction, and a journal without any changed entry is read-only.
   operator with writes before it, inside it and after it, on one and on several `TRef`s.
 - What belongs to a branch must be discarded with the branch's writes, `onCommit` workflows included: keep it in the
   journal (https://github.com/zio/zio/pull/11926).
+
+## More `STM` bugs found the same day (2026-12-27, all reproduced on 2.1.28)
+
+- **Right side of `orElse` run twice** (https://github.com/zio/zio/pull/11930): a retry handler nested in a failure
+  handler, both running the same fallback, runs it again when it fails, and doubles at each level of nesting. A
+  fallback for several kinds of failures needs one handler that is off the stack when the fallback starts.
+- **Wrong environment** (https://github.com/zio/zio/pull/11931): `ZSTM#ensuring` doesn't run its finalizer on a retry,
+  so it can't be the only way to restore interpreter state. And `provideEnvironment` takes its argument by name: never
+  pass it a `var` of the run loop.
+- **Second commit after a wait** (https://github.com/zio/zio/pull/11932): the callbacks left in the `TRef`s that the
+  last run didn't read are still there after the end, so each way to end must update the state, read-only ones included.
