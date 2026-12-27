@@ -118,3 +118,14 @@ that never pause it always finishes before noticing it must retry. khajavi measu
 
 `Ref.Atomic.unsafe.modify` retries its compare-and-set and overwrites the lost attempt's `(b, a)` pair, so an object
 created in `f` (a `Promise` in `ReentrantLock.lock`, #11804) is never published by a lost attempt.
+
+## `orElse` could commit nothing (2026-12-27, https://github.com/zio/zio/pull/11924)
+
+`(a.set(1) *> b.set(1) *> (STM.retry orElse STM.unit)).commit` left both `TRef`s unchanged on every ZIO 2 version
+tried, from 2.0.22 to 2.1.28. `Entry#reset` marked an entry as unchanged even when it went back to an earlier write of
+the same transaction, and a journal without any changed entry is read-only.
+
+- With one `TRef`, or with a later write, everything was committed, so the usual tests didn't show it. Test an STM
+  operator with writes before it, inside it and after it, on one and on several `TRef`s.
+- What belongs to a branch must be discarded with the branch's writes, `onCommit` workflows included: keep it in the
+  journal (https://github.com/zio/zio/pull/11926).
