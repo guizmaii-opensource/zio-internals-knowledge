@@ -47,6 +47,7 @@ be checked and, if it turns out wrong, corrected.
 
 - [sbt, cross-building and MiMa](build-and-ci/build-and-mima.md).
 - [CI and flaky tests](build-and-ci/ci.md).
+- [Scala 3.9](build-and-ci/scala-3.9.md): optimizer bugs, moving to 3.9.1, better `for`s.
 
 ### Reviews
 

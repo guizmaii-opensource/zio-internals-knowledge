@@ -178,3 +178,17 @@ Source: zio/zio#11729.
 ## Named classes
 
 Use named classes, not anonymous ones, for readable stack traces and profiles (#8779, #9763).
+
+## An invalid argument is a defect, not a failure (2026-12-27)
+
+A size below 1 or a negative number of permits is a mistake in the calling code: die with an `IllegalArgumentException`
+that names the operator, the parameter and the value. Don't fail: the operator may have no error type
+(`ZStream.fromIterable` is a `ZStream[Any, Nothing, O]`), and every caller would have to handle an error that only a
+wrong call can cause. Don't correct the value silently either.
+
+- `Semaphore#withPermits`, `CountdownLatch.make` and `Schedule.hourOfDay` already do it.
+- Check inside the effect, so that building the effect, stream or pipeline never throws. `ZPipeline` keeps its channel
+  in a strict field: a check in its arguments needs `ZPipeline.suspend`.
+- Tell sizes from counts: `take(0)` and `collectAllN(0)` are valid, `rechunk(0)` isn't.
+- Run every operator with 0 and -1 instead of reading the code. That's how `deflate(0)`, which loses all the data
+  without an error, was found (https://github.com/zio/zio/issues/11881).

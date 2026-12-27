@@ -79,6 +79,11 @@ scaladoc promises `None` "if the timeout elapses before the effect has produced 
 - The rule proposed for 2.2: behave as if the effect were interrupted before its first step. It breaks code that relies
   on the effect starting, so it doesn't go on `series/2.x`.
 - Ignoring the timeout is not an option: a computed `deadline - now` that reaches zero would then run without a limit.
+- In an uninterruptible region, "interrupted before its first step" is not the same as running the effect in place:
+  `ZIO.never.interruptible` would then hang. Send the interruption to a new child fiber, then start it: a fiber handles
+  its messages in order.
+- A test that uses `timeout(Duration.Zero)` to interrupt something stops testing it once this rule is in place. Wait
+  until the effect runs, then interrupt its fiber.
 
 ## Semaphores: the waiting state decides fairness (2026-12-26)
 
