@@ -22,8 +22,10 @@ Until the last one is fixed, don't release with `-opt-inline` on Scala 3. No rep
 
 - 3.9.1-RC1 needs Scala Native 0.5.13 or later. It has the same TASTy version as 3.9.0.
 - An RC is fine for development. A ZIO release waits for the final version.
-- Its Scaladoc changes `ux.js` and replaces `dynamicSideMenu.json` with a script, so `build-website` fails in
-  `generateApiDocs`, which patches those files.
+- Its Scaladoc no longer loads pages in place, and writes the side menu to `scripts/dynamicSideMenu.js` instead of
+  `dynamicSideMenu.json`. That broke `generateApiDocs` and the website scripts (https://github.com/zio/zio/pull/11905).
+- To check such a change without Docusaurus: run `sbt apiDocs`, copy `website/static/api` to `website/build/api`, run
+  `node scripts/theme-api.mjs`, and serve `build` with a server that maps `/x` to `x.html`.
 
 ## Better `for`s (Scala 3.8 and later)
 
