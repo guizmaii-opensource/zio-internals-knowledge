@@ -91,3 +91,9 @@ loop reads the constant `'a'` instead of `that.raw(i)`, so 1,000 of 11,000 itera
 
 "leak length inverted" checks that the box test sees 10% more work (11,000 against 10,000 iterations); locally the
 ratio is 1.05 to 1.09, so a noisy machine can hide it. The `equals` change does not help it; a larger length gap would.
+
+## `streamsTestsJS` stops with "RunTerminatedException" (2026-12-27)
+
+Look for `ENOENT … zio-streams-test-2.txt` above it: `ZStream.fromFile` on Scala.js opens the file when the stream is
+built, so the error of a missing file can come before the stream listens for it, and Node.js exits. It's a bug, not a
+problem of the PR under test. https://github.com/zio/zio/pull/11908 opens the file when the stream runs.

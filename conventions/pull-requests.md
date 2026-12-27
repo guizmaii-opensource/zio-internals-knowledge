@@ -175,3 +175,12 @@ second run confirmed it.
 
 https://github.com/zio/zio/issues/11876 lists what needs a break. Each point has its own issue, titled `[2.2.0] ...`,
 and is linked from the list. Add new candidates there instead of dropping them because `series/2.x` can't take them.
+
+## Reviewing the PRs of other people (2026-12-27)
+
+- Run the tests with and without the fix, on top of the current `series/2.x`, and count the tests that ran. A run whose
+  tests didn't compile proves nothing: check the log before writing "all tests pass".
+- For a macro, a test framework or a build change, try it on a real module as a user would. Unit tests of the runner
+  passed for https://github.com/zio/zio/pull/10618, while one class in a module stopped all its other tests.
+- When two PRs fix the same issue, compare them on the same probe, say which one wins and why, and tell the author of
+  the other one which of their ideas is kept.
