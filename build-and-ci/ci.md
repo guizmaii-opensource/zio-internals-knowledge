@@ -97,3 +97,9 @@ ratio is 1.05 to 1.09, so a noisy machine can hide it. The `equals` change does 
 Look for `ENOENT … zio-streams-test-2.txt` above it: `ZStream.fromFile` on Scala.js opens the file when the stream is
 built, so the error of a missing file can come before the stream listens for it, and Node.js exits. It's a bug, not a
 problem of the PR under test. https://github.com/zio/zio/pull/11908 opens the file when the stream runs.
+
+## MiMa needs a run on Scala 3 too (2026-12-27, https://github.com/zio/zio/pull/11939)
+
+A new subclass of a sealed class that isn't a case class or a case object breaks compatibility on Scala 3 only: the
+compiler stops generating the `Mirror.Sum` of the parent, and its companion loses `ordinal`. Make the subclass a case
+class instead of adding a filter. Run `mimaChecks` with `++3.3.9` and `++2.13.18` before each push that adds a type.
