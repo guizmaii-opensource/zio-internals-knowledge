@@ -13,10 +13,10 @@
 
 ## What a layer costs on each run (2026-12-27, https://github.com/zio/zio/pull/11939)
 
-- On 2.1.28 each `++` starts 5 fibers: 2 to build, and 3 to close child scopes in parallel, even with nothing to release.
-  `<*>` and `provideSomeLayer` are sequential; the `provideSome` macro adds a `++`.
-- **Open lead, not measured in isolation:** tags are decoded on each `ZEnvironment#prune`. `taggedGetServices` caches the
-  result of `LightTypeTag#decompose`, whose elements are `UnparsedLightTypeTag`s. A tag made by the macro is a new
+- On 2.1.28 each `++` starts 5 fibers: 2 to build, and 3 to close child scopes in parallel, even with nothing to
+  release. `<*>` and `provideSomeLayer` are sequential; the `provideSome` macro adds a `++`.
+- **Open lead, not measured in isolation:** tags are decoded on each `ZEnvironment#prune`. `taggedGetServices` caches
+  the result of `LightTypeTag#decompose`, whose elements are `UnparsedLightTypeTag`s. A tag made by the macro is a new
   `ParsedLightTypeTag230Plus` each time. `equals` compares the serialized strings only when both sides are parsed, and
   otherwise forces the lazy `ref`, so each fresh tag is deserialized when it is compared with an equal cached one. A
   production profile showed 0.74 % of the allocations there. Ideas: keep parsed tags in the cached set, or a fast path
