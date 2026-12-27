@@ -184,3 +184,16 @@ and is linked from the list. Add new candidates there instead of dropping them b
   passed for https://github.com/zio/zio/pull/10618, while one class in a module stopped all its other tests.
 - When two PRs fix the same issue, compare them on the same probe, say which one wins and why, and tell the author of
   the other one which of their ideas is kept.
+
+## Stacked PRs from a fork (2026-12-27)
+
+GitHub can't use a branch of a fork as the base of a PR. So each PR of the stack keeps the target branch as its base,
+and its description says which PR it is stacked on, with a link to its own changes only:
+`https://github.com/<fork>/zio/compare/<previous branch>...<branch>`.
+
+- Stack open PRs with merge commits, never with a rebase: no force-push is needed.
+- After a merge without conflicts, search for text that is no longer true. The docs of `grouped` still said that a size
+  below 1 "is treated as 1" after the change that makes it a defect.
+- Publish the top first, since its CI covers all the changes, then the others in batches: too many jobs at once hit the
+  download limit of Maven Central (HTTP 429).
+- A MiMa filter list needs a run on each Scala version: `Seq` is another type on 2.12.

@@ -28,6 +28,7 @@ be checked and, if it turns out wrong, corrected.
 - [Sentinels](zio-core/sentinels.md): `null` elements, `NoValue`, and where a marker may be used.
 - [`Chunk`](zio-core/chunk.md): array chunks, offsets, `private[zio]` classes.
 - [STM and locks](zio-core/stm-and-locks.md): `TReentrantLock`, interruption, `acquireRelease`.
+- [Scopes and resources](zio-core/scopes.md): `Cached`, `ScopedRef`, which `Scope` an effect gets, closing order.
 - [Queues, hubs and concurrency](zio-core/concurrency.md): races found in `Hub`, flaky timing tests.
 - [`Schedule`](zio-core/schedule.md).
 - [`Cause`](zio-core/cause.md): first-leaf searches, matching `Empty`, stacks, and what #11740's review found.
