@@ -92,3 +92,16 @@ scaladoc promises `None` "if the timeout elapses before the effect has produced 
 - Releasing with `getAndAdd` is about twice as fast as a CAS loop when permits are free and several fibers compete.
 - Interrupting the first waiter must wake up the ones behind it that now fit. Test with a first waiter that asks for
   more permits than are free.
+
+## A new state in a CAS'd reference: check every writer (2026-12-27, https://github.com/zio/zio/pull/11872)
+
+Closing the scope of a fiber that waits in `Semaphore#withPermitScoped` has to interrupt it. The first fix added an
+"interrupted" state to the waiter, and only changed the code that sets it and the code that waits. The release path
+still did `getAndSet(Granted)` and called whatever was there: a release that had already picked this waiter threw a
+`ClassCastException`, and the fibers after it were never woken.
+
+- When you add a state, list every read and write of the reference, and say for each pair of states who wins. A final
+  state must not be overwritten: use a CAS loop there, not `getAndSet`.
+- Tests that do one thing at a time didn't show it. Race the new transition with every other one, with several fibers
+  involved, before pushing. The test that found it: 3 waiters, a release that wakes them all, and the scope of the
+  first one closed at the same moment, 2,000 times.

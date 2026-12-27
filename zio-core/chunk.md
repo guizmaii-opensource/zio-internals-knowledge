@@ -118,3 +118,9 @@ the wrong answer: the first `Chunk#filter` keep-all prototype returned `Chunk(2)
 `Chunk.fromIterable(Vector(2)).filter(_ => false)`. Compare the index with `length` instead, and re-read a prefix
 through a fresh `chunkIterator`. Test any new generic `Chunk` loop on a `Chunk.fromIterable(vector)`, not only on array
 chunks.
+
+## Keep `foreach` in hot loops over a chunk (2026-12-27, https://github.com/zio/zio/pull/11806)
+
+`Chunk#foreach` on an array chunk is `array.foreach`. In `Chunk#dedupe`, replacing it with
+`chunkIterator.nextAt(index)` cost 23%, and so did one more check per element inside it. A case that only concerns the
+first element (here, a leading `null`) belongs before the loop.
