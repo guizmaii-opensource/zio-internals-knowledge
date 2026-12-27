@@ -105,3 +105,14 @@ still did `getAndSet(Granted)` and called whatever was there: a release that had
 - Tests that do one thing at a time didn't show it. Race the new transition with every other one, with several fibers
   involved, before pushing. The test that found it: 3 waiters, a release that wakes them all, and the scope of the
   first one closed at the same moment, 2,000 times.
+
+## Missed wake-up in a sliding `Hub` (2026-12-27)
+
+In `unsafeCompletePollers`, a publisher that takes a poller out of the queue and then puts it back must also register
+the subscription in `subscribers` again: another publisher can have seen the queue empty and removed it. When an item
+leaves a shared queue for a moment, check who can act on the queue looking empty. A full hub needs an idle subscriber
+in the test, or it never slides.
+
+- Still open: `publishAll` on a bounded hub without subscribers waits for a slot that nobody frees, while `publish`
+  returns at once. It can spin forever after a shutdown (https://github.com/zio/zio/pull/11227).
+- Still open, from reading: `Queue#take` doesn't check the shutdown flag again after it adds its promise.
