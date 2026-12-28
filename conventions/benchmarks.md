@@ -138,6 +138,8 @@ the result can depend on what runs upstream. Measure each such change on its own
 
 ## Read the unit and the class before reading a change
 
+- Write the unit in the header of every result column of a table, for example `This PR (ops/s)`. A sentence next to the
+  table isn't enough.
 - A summary script must read `scoreUnit`: for `ns/op` (average time), lower is better, so a higher score is a slowdown
   only for `ops/s`. A script that treated every score as throughput reported `ChunkCreationBenchmarks.chunkCreate02`
   as 21% slower when it was 21% faster (#11821).
