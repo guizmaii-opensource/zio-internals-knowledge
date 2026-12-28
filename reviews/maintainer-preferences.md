@@ -72,6 +72,13 @@ Each was answered in the replies of 2026-12-17 (see the [review log](review-log.
   spreading `Exit.null`. We keep one shared `NoValue` and explain why in the reply; see
   [sentinels](../zio-core/sentinels.md#decision-one-shared-novalue-not-one-marker-per-use).
 
+## khajavi
+
+The main reviewer since December 2026. He runs the code: old against new on thousands of random inputs, deliberately
+broken copies to see what the tests miss, call counts, and allocation of each part on its own. What his reviews of
+28 December found in our PRs (#11729, #11730, #11731) is the checklist
+[Before asking khajavi for a review](../conventions/pull-requests.md#before-asking-khajavi-for-a-review-2026-12-28).
+
 ## hearnadam
 
 Reviews many of our PRs, and keeps the PR queue short.

@@ -197,3 +197,30 @@ and its description says which PR it is stacked on, with a link to its own chang
 - Publish the top first, since its CI covers all the changes, then the others in batches: too many jobs at once hit the
   download limit of Maven Central (HTTP 429).
 - A MiMa filter list needs a run on each Scala version: `Seq` is another type on 2.12.
+
+## Before asking khajavi for a review (2026-12-28)
+
+Each point is a mistake he found in one of our PRs. Do these checks ourselves first.
+
+1. **Break each branch of the code we rewrote, and see a test fail.** Not only the new behaviour: every case that the
+   rewrite touches. Missed: the text of a `RuntimeFailure` in `buildSummary`, the type in `TestAnnotation.equals`
+   (https://github.com/zio/zio/pull/11729), a second element of equal priority in `takeOption`
+   (https://github.com/zio/zio/pull/11731), and an already completed promise or a wrong fiber id in `Handoff`
+   (https://github.com/zio/zio/pull/11730).
+2. **Measure each part of a performance PR on its own.** A benchmark that covers two changes proves neither. A part
+   that shows no gain goes back to the old code, or stays only because it reads better, and then the title and the
+   description don't present it as a gain. Missed: `get` with `NoValue` (#11729), `TQueue` (#11731).
+3. **Look for the cost that remains.** Making the common case cheap can leave the rare one quadratic: every failing
+   test still copied all the earlier failure text (#11729). Try 1,000, 4,000 and 8,000 of the rare case. Fix it, or say
+   in the description that it remains.
+4. **List every behaviour difference of a replaced call.** "Almost the same" methods differ somewhere: `isBlank` and
+   `trim.isEmpty` disagree on control characters and Unicode spaces (#11729). Compare them on odd inputs before
+   writing "one difference" or "unchanged".
+5. **Count the calls before writing how often code runs.** "Per element" was "per upstream chunk" for `mapZIOPar`, and
+   "never" for `flatMapPar` and `merge` on a plain stream (#11730). A temporary counter settles it.
+6. **After each new commit, check that every benchmark still reaches the changed code**, and that the title still
+   matches. `bufferSliding` stopped using `Handoff` when a commit was reverted (#11730).
+7. **When the default construction changes, update the benchmarks and concurrency tests too**, or they keep testing a
+   version that users don't run: `new OneElementConcurrentQueue()` (#11731).
+8. **Comment code that looks like a mistake**, such as an object created inside a function that `modify` can retry
+   (#11730).
