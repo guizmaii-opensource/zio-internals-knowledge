@@ -142,3 +142,12 @@ in the test, or it never slides.
 A fiber that waits for a permit needs one `foldCauseZIO` around "wait, then run the effect", not one for the wait and
 another for the effect. The cleanup must then handle both cases: still queued, or already granted. Measured: 10 to 21%
 less memory per waiting fiber, and up to 23% faster.
+
+## Testing that a fiber waits (2026-12-28, https://github.com/zio/zio/pull/11730)
+
+- `fork` marks the child as running before it returns, so a fiber that hasn't started yet isn't `Suspended`.
+- A fiber that yields looks `Suspended` for a moment, with `blockingOn == FiberId.None`. A broken version that spins
+  yields again and again, so `fiber.status.repeatUntil(_.isSuspended)` doesn't catch it.
+- To prove that a fiber waits on a `Promise`, also require `blockingOn != FiberId.None`. This only works for code that
+  sets it: `Semaphore` in https://github.com/zio/zio/pull/11872 reports `None` while it waits.
+- Check such a test against a broken version that spins, not only against one that returns too early.
