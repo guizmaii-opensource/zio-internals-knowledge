@@ -99,4 +99,16 @@ Lessons:
 | https://github.com/zio/zio/pull/11616 (`ZPool` interruptions) | Approved and merged; tests for the second bug it fixed in https://github.com/zio/zio/pull/11951 |
 | https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Skipped window fixed too, then approved. Sent to `series/2.2.x` by mistake: it goes to `series/2.x` |
 
-Lesson: a fix that changes when existing code runs belongs in a minor release, even when it is right.
+Lesson: a fix that changes when existing code runs needs a release note, but still goes to `series/2.x` when it breaks
+no signature ([pull requests](../conventions/pull-requests.md)).
+
+## Separate reviews before the maintainers' (2026-12-28)
+
+| PR | What the reviewer found |
+|---|---|
+| https://github.com/zio/zio/pull/11943 (`Hub`) | A subscription shut down during the interruption of another `take` stayed registered |
+| https://github.com/zio/zio/pull/11946 (`Queue`) | A waiter put back after `shutdown` was never interrupted |
+| https://github.com/zio/zio/pull/11932 (STM) | A run that lost the commit still gave its own result to `commit` |
+| https://github.com/zio/zio/pull/11785 (array chunks) | The new upper bound of `collectWhile` had no test; false examples in the description |
+
+Lesson: a list of "results that change" has to be run on the old code, item by item: `toList` was already right.

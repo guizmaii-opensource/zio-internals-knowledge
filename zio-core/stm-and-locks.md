@@ -142,3 +142,9 @@ the same transaction, and a journal without any changed entry is read-only.
   pass it a `var` of the run loop.
 - **Second commit after a wait** (https://github.com/zio/zio/pull/11932): the callbacks left in the `TRef`s that the
   last run didn't read are still there after the end, so each way to end must update the state, read-only ones included.
+
+## Two callbacks can run the same transaction at once (2026-12-28)
+
+A transaction that waited has one callback in each `TRef` it read. Two of them can run it at the same time, and only the
+one that wins the compare-and-set on `State` commits. The other one must report the result stored in `State.Done`, not
+its own: its writes were dropped (https://github.com/zio/zio/pull/11932).
