@@ -19,6 +19,10 @@
 - Store the new value inside the uninterruptible region. `Ref.Synchronized#modifyZIO` stored it after the region, so an
   interrupted `set` lost the new value and nothing released it.
 - When a finalizer of a replaced value dies, an automatic refresh must log the defect and go on.
+- Acquire each value in a standalone `Scope.make`, and attach it to the holder's scope once the acquisition is complete
+  (`ScopedRef.attach`). When the value's scope is a child of the holder's from the start, and the holder closes during
+  the acquisition, each new finalizer runs at once: a pool closes before the connection that uses it is opened. The
+  separate review of https://github.com/zio/zio/pull/11958 found this. Test it with two resources and a wait between.
 
 ## What a layer costs on each run (2026-12-27, https://github.com/zio/zio/pull/11939)
 
