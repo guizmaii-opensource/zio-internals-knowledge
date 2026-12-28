@@ -240,6 +240,11 @@ Each point is a mistake khajavi found in one of our PRs. Do these checks ourselv
 8. **Comment code that looks like a mistake**, such as an object created inside a function that `modify` can retry
    (#11730).
 
+**A broken version that passes all the tests can mean a missing test, not useless code.** On
+https://github.com/zio/zio/pull/11842 a change was taken out because no test failed without it. It was needed: the
+missing test was an inner finalizer that dies while the upstream runs an effect. Before taking such code out, search for
+an input that reaches it.
+
 After these checks, a separate reviewer who only gets the PR, and not our conclusions, tries to prove it wrong. Until
 that is done the PR stays a draft. On the first day it found a worse race in https://github.com/zio/zio/pull/11943 and
 untested lines in https://github.com/zio/zio/pull/11949.

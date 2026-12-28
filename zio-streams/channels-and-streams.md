@@ -100,6 +100,24 @@ Fixed in [#11842](https://github.com/zio/zio/pull/11842). A channel continued wi
 dying finalizer in its upstream, followed by another element, and assert the defect appears once and the finalizer
 ran once.
 
+### What the first versions of the fix missed (2026-12-29)
+
+https://github.com/zio/zio/pull/11842 needed three versions. Two separate reviews and a security check found the rest:
+
+- **Record the failure in the channel that failed**, by changing its state (`currentChannel` or `done`). Stopping the
+  readers isn't enough: with only that, `catchAllCause` around the channel no longer saw the defect.
+- **The readers must stop too.** When an inner finalizer of a `flatMap` dies while the upstream runs an effect, the
+  failure is in `onEffect` of the reader, and no channel records it.
+- **Look at every place that runs a finalizer:** after an effect of the upstream (`onEffect`), before its next element
+  (`onEmit`), and at its end (`onDone`). The fix covered the first and the last, and missed `onEmit`.
+- **`a *> b` skips `b` when `a` dies.** To run two finalizers, use `a.exit.zipWith(b.exit)(_ *> _).unexit`.
+- **`f(x).exit` doesn't catch an exception thrown by `f` itself.** Write `ZIO.suspendSucceed(f(x)).exit`. Otherwise one
+  function given to `ensuringWith` that throws skips the finalizers that restore the environment.
+- **A handler of a reader that throws must become a failure of that reader**, or `mapOutZIOPar` waits forever.
+
+A generator of small random channel programs, run on the old and on the new code, found the cases that written tests
+missed. It logs each finalizer that opens and runs, and checks that each one runs once.
+
 ## By-name parameters read in loops
 
 `ZPipeline.splitOn` read its by-name `delimiter` inside the per-element loop, and `splitOn` builds the delimiter
