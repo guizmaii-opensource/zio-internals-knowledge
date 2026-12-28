@@ -175,3 +175,8 @@ Reviewed our earlier runtime PRs (2024).
 
 - He-Pin: "Any JMH numbers to share" (#9401).
 - 987Nabil: prefers explicit `override` (#9763).
+
+## guizmaii
+
+- **Being able to build something isn't a reason to build it** (2026-12-29). ZIO doesn't need an unfair `Semaphore`,
+  whatever its benchmarks say (https://github.com/zio/zio/issues/9093). Name the need first.
