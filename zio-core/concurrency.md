@@ -200,6 +200,9 @@ classes that read from memory, such as `StringReader` (https://github.com/zio/zi
 An interruption in between left a promise that nobody completes: every later caller waited forever. Once a promise is
 visible to others, no interruption may come before the code that completes it.
 
+- An `uninterruptibleMask` around a cheap path is expensive: calls with a known result became 37% to 42% slower,
+  although they ran only one more effect. Read first without the mask, and enter it only to change the state. Counting
+  effects doesn't replace the benchmark.
 - To test one exact moment, let user code that runs there cause the event: the key's `equals` interrupts the caller.
 - `restore(effect)` takes its argument by name: an effect whose construction throws becomes a failure of the fork.
 - `restore` and `ZIO.interruptible` differ only for an uninterruptible caller. Test that caller too.
