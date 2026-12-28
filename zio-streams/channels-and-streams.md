@@ -179,3 +179,9 @@ fiber: say so in the PR.
 
 `ZChannel#foldCauseChannel` is the channel version of `foldCauseZIO`. Prefer it to `fromZIO(effect.exit).flatMap { case
 Exit.Success(_) => ...; case Exit.Failure(cause) => ... }` (Jules, on https://github.com/zio/zio/pull/11842).
+
+## An `ensuringWith` finalizer can run after a success (2026-12-29, https://github.com/zio/zio/pull/11957)
+
+A `ChannelExecutor` can keep finalizers and run them later with the exit of whoever closes it. A finalizer that reacts
+to a failure or an interruption (`ZStream#onError`) can then see an interruption after the stream has succeeded.
+Remember that the stream ended, and test the operator on a stream that succeeds inside a fiber that is interrupted.

@@ -113,3 +113,16 @@ no signature ([pull requests](../conventions/pull-requests.md)).
 | https://github.com/zio/zio/pull/11872 (`Semaphore`) | A fiber that stopped waiting stayed in memory until its scope closed; two test gaps |
 
 Lesson: a list of "results that change" has to be run on the old code, item by item: `toList` was already right.
+
+### 2026-12-29
+
+| PR | What the reviewer found |
+|---|---|
+| https://github.com/zio/zio/pull/11955 (`Cached`) | A dying finalizer stopped the automatic refreshes; `get` died for values that were still usable |
+| https://github.com/zio/zio/pull/11956 (`Cause#squash`) | Tests hard to read; a method that also changes was missing from the description |
+| https://github.com/zio/zio/pull/11957 (`ZStream#onError`) | The cleanup ran after a success |
+| https://github.com/zio/zio/pull/11968 (`ZIO.memoize`) | No test for the caller's interruptibility, nor for a function that interrupts itself |
+
+khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
+scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the
+docs for sentences about how the class is built.

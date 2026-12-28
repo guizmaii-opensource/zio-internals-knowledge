@@ -11,6 +11,15 @@
   its previous value (`Cached`). After a failed `set`, `ScopedRef#get` dies in 2.2: it is a `UIO`, and the methods
   generated for reloadable services may have no error type (https://github.com/zio/zio/issues/11559).
 
+### On `series/2.x` (2026-12-29, https://github.com/zio/zio/pull/11955)
+
+- After a failed `set`, `get` keeps returning the old value. A value without resources, such as a reloaded
+  configuration, is still usable then, so dying there is a change for 2.2, not for a patch release. When merging
+  `series/2.x` into the 2.2 branches, keep the 2.2 version of `ScopedRef`.
+- Store the new value inside the uninterruptible region. `Ref.Synchronized#modifyZIO` stored it after the region, so an
+  interrupted `set` lost the new value and nothing released it.
+- When a finalizer of a replaced value dies, an automatic refresh must log the defect and go on.
+
 ## What a layer costs on each run (2026-12-27, https://github.com/zio/zio/pull/11939)
 
 - On 2.1.28 each `++` starts 5 fibers: 2 to build, and 3 to close child scopes in parallel, even with nothing to

@@ -193,3 +193,23 @@ both ignore (found by a separate review on 2026-12-29).
 
 It can return `true` for a reader that then blocks on a file or on the network. Skip the blocking pool only for exact
 classes that read from memory, such as `StringReader` (https://github.com/zio/zio/pull/11726).
+
+## Store and fork in one uninterruptible region (2026-12-29, https://github.com/zio/zio/pull/11968)
+
+`ZIO.memoize` put a promise in its map, then forked the fiber that completes it, and only the fork was uninterruptible.
+An interruption in between left a promise that nobody completes: every later caller waited forever. Once a promise is
+visible to others, no interruption may come before the code that completes it.
+
+- To test one exact moment, let user code that runs there cause the event: the key's `equals` interrupts the caller.
+- `restore(effect)` takes its argument by name: an effect whose construction throws becomes a failure of the fork.
+- `restore` and `ZIO.interruptible` differ only for an uninterruptible caller. Test that caller too.
+
+## Interruption at the end of an uninterruptible region (2026-12-29)
+
+When a region ends while an interruption is waiting, the fiber's result becomes the interruption, even if the region
+succeeded. Whatever the region produced has to be stored inside it.
+
+## Release: add the permits first, then look for waiters (2026-12-29, https://github.com/zio/zio/pull/11872)
+
+If `release` checks for waiters before it adds its permits, a fiber that starts to wait in between is never woken.
+khajavi found that no test showed it. The one that does: 3 fibers that each take and release one permit 3,000 times.
