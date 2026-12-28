@@ -97,6 +97,6 @@ Lessons:
 |---|---|
 | https://github.com/zio/zio/pull/11306 (`mapZIOPar` parallelism) | Approved and merged; reads up to `n + bufferSize` ahead: release note |
 | https://github.com/zio/zio/pull/11616 (`ZPool` interruptions) | Approved and merged; tests for the second bug it fixed in https://github.com/zio/zio/pull/11951 |
-| https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Moved to `series/2.2.x`, skipped window fixed too, then approved |
+| https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Skipped window fixed too, then approved. Sent to `series/2.2.x` by mistake: it goes to `series/2.x` |
 
 Lesson: a fix that changes when existing code runs belongs in a minor release, even when it is right.

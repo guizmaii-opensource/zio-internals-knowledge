@@ -178,6 +178,12 @@ second run confirmed it.
 https://github.com/zio/zio/issues/11876 lists what needs a break. Each point has its own issue, titled `[2.2.0] ...`,
 and is linked from the list. Add new candidates there instead of dropping them because `series/2.x` can't take them.
 
+### Only what can't be merged in 2.1.x goes to `series/2.2.x` (2026-12-28)
+
+A 2.1.30 may come before 2.2 (Jules). A fix that changes behaviour but no public signature targets `series/2.x`, with a
+release note. Never ask a contributor to target `series/2.2.x` for such a fix: #11935, #11937 and #11005 were sent there
+by mistake. Before saying that a PR changes no signature, run MiMa: #11928 makes `Metric#tagged` abstract.
+
 ## Reviewing the PRs of other people (2026-12-27)
 
 - Run the tests with and without the fix, on top of the current `series/2.x`, and count the tests that ran. A run whose
