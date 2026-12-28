@@ -110,5 +110,6 @@ no signature ([pull requests](../conventions/pull-requests.md)).
 | https://github.com/zio/zio/pull/11946 (`Queue`) | A waiter put back after `shutdown` was never interrupted |
 | https://github.com/zio/zio/pull/11932 (STM) | A run that lost the commit still gave its own result to `commit` |
 | https://github.com/zio/zio/pull/11785 (array chunks) | The new upper bound of `collectWhile` had no test; false examples in the description |
+| https://github.com/zio/zio/pull/11872 (`Semaphore`) | A fiber that stopped waiting stayed in memory until its scope closed; two test gaps |
 
 Lesson: a list of "results that change" has to be run on the old code, item by item: `toList` was already right.

@@ -185,6 +185,10 @@ long. If only the scope's finalizer takes it out of the queue, it gets the next 
 it. shawjef3 found it first (https://github.com/zio/zio/pull/11263), khajavi found it again in
 https://github.com/zio/zio/pull/11872. Leave the queue when the wait fails *and* when the scope closes, and only once.
 
+The finalizer also keeps the waiter in memory until the scope closes. If the waiter still holds the fiber's callback,
+it keeps the whole fiber. So clear the callback when the wait fails, with a final state that `grant` and the finalizer
+both ignore (found by a separate review on 2026-12-29).
+
 ## `Reader#ready()` doesn't mean that a read can't block (2026-12-28)
 
 It can return `true` for a reader that then blocks on a file or on the network. Skip the blocking pool only for exact

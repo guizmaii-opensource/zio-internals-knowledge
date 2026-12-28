@@ -81,3 +81,17 @@ failed, is the one expected. "0 failed" from a mutation run is a red flag, not a
 
 zio-test uses `timeout` itself, so a mutant whose timeouts never interrupt hangs the run instead of failing a test. Run
 such mutants under an outer limit (`timeout 600 sbt ...`), and count a hang as "not proven" unless you know its cause.
+
+## Tests that need the garbage collector (2026-12-29)
+
+- To test that something can be collected, hold it in a `WeakReference` and call `System.gc()` until it's cleared, with
+  a real 100 ms sleep between the calls (`Live.live(ZIO.sleep(100.millis))`) and a `timeout`.
+- Without the sleep, a failing test calls the collector non-stop. It slowed the tests that ran at the same time so much
+  that two of them timed out too, which hid the real failure.
+- Keep it out of a suite marked `nonFlaky`, and mark it `jvmOnly`.
+
+## A race test must hit its window (2026-12-29)
+
+A test repeated 200,000 times still missed a race in `Semaphore`, because the fiber it aimed at was first in line. With
+20 fibers ahead of it, 100 repetitions were enough. Check a race test several times against the broken version, and
+widen the window rather than add repetitions.
