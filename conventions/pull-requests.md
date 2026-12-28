@@ -184,6 +184,13 @@ A 2.1.30 may come before 2.2 (Jules). A fix that changes behaviour but no public
 release note. Never ask a contributor to target `series/2.2.x` for such a fix: #11935, #11937 and #11005 were sent there
 by mistake. Before saying that a PR changes no signature, run MiMa: #11928 makes `Metric#tagged` abstract.
 
+## Run all the core tests after a refactoring, not only the tests of the class (2026-12-28)
+
+Turning a `case class` into a plain class removes `Serializable`. In #11946, the strategies of `Queue` lost it, and only
+`SerializableSpec` failed, on CI, after the push: the local runs had covered the `Queue` tests only. Keep
+`extends Serializable` on the parent, and run `coreTestsJVM/test` once before the push. For the same reason, search for
+the name of a renamed benchmark parameter as a string: #11718 missed one in `RoundtripBenchmark`, and it compiled.
+
 ## Reviewing the PRs of other people (2026-12-27)
 
 - Run the tests with and without the fix, on top of the current `series/2.x`, and count the tests that ran. A run whose
