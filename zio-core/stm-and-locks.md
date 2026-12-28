@@ -127,6 +127,8 @@ the same transaction, and a journal without any changed entry is read-only.
 
 - With one `TRef`, or with a later write, everything was committed, so the usual tests didn't show it. Test an STM
   operator with writes before it, inside it and after it, on one and on several `TRef`s.
+- `getOrElse(key, null) match { case null => … }` takes a stored `null` for a missing key: `orElse` also lost a `null`
+  written before it. Use `getOrElse(key, default)`, or a sentinel.
 - What belongs to a branch must be discarded with the branch's writes, `onCommit` workflows included: keep it in the
   journal (https://github.com/zio/zio/pull/11926).
 

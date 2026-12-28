@@ -70,6 +70,8 @@ Source: zio/zio#11770 (2026-12-14).
   [#11825](https://github.com/zio/zio/pull/11825) a test said to pin a `ZIO.suspendSucceed` passed without it: three
   of `readUpstream`'s four callers only re-fail, so only a reader behind a bridge (`mapOutZIOPar`) shows the
   difference, where it hangs.
+- Run `style-check.py` on the diff of the whole PR, and fix or justify each hit. When a review finds a new kind of
+  mistake, add a pattern for it the same day and run it on all the open PRs.
 - A PR written by someone else (another contributor, a helper script, an agent) gets this full review before it is
   opened: the author's own report is not a review.
 - Before re-optimising an open PR, read its description's verification table and the knowledge page of its area: the
@@ -238,5 +240,7 @@ https://github.com/zio/zio/pull/11785, one per operation and class.
 - A failing test must not print a large value (a class file, 100,000 sizes): it hides the reason and can kill the test
   JVM. Assert a count or a boolean.
 - Check that the input is what it says. `Chunk[Integer](1, 1, null, 2)` already holds `0` instead of `null`.
+- Comparing two chunks with `==` reads them with `apply`, so it can't show a wrong iterator or `toArray`. Read the part
+  that you are testing: `chunk.chunkIterator.nextAt(0)`.
 - Check that a deliberate bug was really inserted before counting it as caught: a script whose search text doesn't match
   leaves the code unchanged, or stops without a run.

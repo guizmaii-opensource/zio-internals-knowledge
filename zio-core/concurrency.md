@@ -124,6 +124,30 @@ in the test, or it never slides.
 - 100 repetitions of the existing race test didn't show it. 10,000 short `take`/`shutdown` pairs hung on the old code
   (one run), and take less than 0.5 s with the fix.
 
+- **Putting a waiter back is a registration too.** An operation that takes a waiter out of the list, finds that it
+  can't complete it and puts it back can do so after `shutdown` has emptied the list. Check the flag after each
+  `addFirst`. `Queue#take`, `offer` and `offerAll` all hung this way after the first version of the fix. On Scala
+  Native, `addFirst` empties and refills the whole list, so interrupt every waiter in it, not only the one put back.
+- To test one exact order of the steps, wrap the inner `MutableConcurrentQueue` in a class that runs an action before
+  or after `poll` and `offer`: no luck needed, and each check gets its own test.
+
+## Putting a `Hub` poller back (2026-12-28, https://github.com/zio/zio/pull/11943)
+
+Whatever takes a poller out of `pollers` must put it back through one helper, which also registers the subscription in
+`subscribers` again and completes the poller if the subscription was shut down in the meantime. A subscription must
+unsubscribe first, then remove itself, then interrupt its pollers: the other order leaves a gap.
+
+## Read the index before `unsubscribed` (2026-12-28, https://github.com/zio/zio/pull/11954)
+
+`unsubscribe` sets `unsubscribed`, then adds `Int.MaxValue` to the subscriber's index. Code that checks the flag and
+then reads the index can get the shifted index, and act on a slot that isn't its own. It lost a value for another
+subscriber in `BoundedHubSingle#poll`, and corrupted a slot in `BoundedHubPow2#pollUpTo`
+(https://github.com/zio/zio/pull/11949). Read the index first, or check the flag again after reading it.
+
+- Still open, minor: `Subscription#size` can return about -2147483647 during an `unsubscribe`, for the same reason.
+- A test with real threads needs many tries inside each round. One `poll` per round hit the bug once in 300,000
+  rounds; 50 polls per round, 10 to 15 times. Run the test several times on the old code before trusting it.
+
 ## Slots of a bounded `Hub` (2026-12-28, https://github.com/zio/zio/pull/11949)
 
 - A slot holds the item of index `p` when its sequence is `p + 1`, and is free for the next round at `p + capacity`.
@@ -136,6 +160,8 @@ in the test, or it never slides.
   capacities). A test with fewer than 100,000 rounds can miss it.
 - Hub indices are `Long`. A `.toInt` on one of them works until 2^31 items (https://github.com/zio/zio/pull/11950).
   Test it by setting the counters with reflection; the compiler renames private fields, so look them up by suffix.
+  Set every counter, `seq` and `sliding` included, or `publish` spins on that hub. Then leave with unread messages:
+  without them, the changed loop never runs.
 
 ## One fold for a waiting fiber (2026-12-28, https://github.com/zio/zio/pull/11872)
 
