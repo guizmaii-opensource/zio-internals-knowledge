@@ -90,3 +90,13 @@ Lessons:
 - a single-effect STM read gives up the journal check that `ZSTM.run` makes every 2,048 steps
   ([STM](../zio-core/stm-and-locks.md));
 - a test snippet from a review still has to compile: run it before pushing.
+
+## Reviews of other people's PRs (2026-12-28)
+
+| PR | Outcome |
+|---|---|
+| https://github.com/zio/zio/pull/11306 (`mapZIOPar` parallelism) | Approved and merged; reads up to `n + bufferSize` ahead: release note |
+| https://github.com/zio/zio/pull/11616 (`ZPool` interruptions) | Approved and merged; tests for the second bug it fixed in https://github.com/zio/zio/pull/11951 |
+| https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Changes requested: move to `series/2.2.x`, fix the skipped window |
+
+Lesson: a fix that changes when existing code runs belongs in a minor release, even when it is right.

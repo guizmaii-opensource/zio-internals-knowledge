@@ -112,3 +112,9 @@ Found by loading the build with sbt 2.1.4, not finished:
 - Build files are Scala 3: `project/*.scala` needs `{given, *}` in the plugin imports, and `%%%` becomes `%%`.
 - `Test / test` returns a `TestResult`, so `Test / test := (Test / compile).value` no longer compiles.
 - `test` is incremental and cached; `testFull` runs everything. Tasks are cached by default: `Def.uncached` opts out.
+
+## Android lacks some JDK methods (2026-12-28, https://github.com/zio/zio/pull/11948)
+
+ZIO's JVM artifact also runs on Android. `Runtime.version()` doesn't exist there and crashed every app at startup
+with 2.1.28; `java.specification.version` is `0.9`; `Thread.onSpinWait` only exists since API 33. Before using a JDK
+method that ZIO doesn't call yet, check it in the Android reference. CI has no Android job.

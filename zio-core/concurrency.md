@@ -123,3 +123,22 @@ in the test, or it never slides.
 - Interrupting the promise after the second check is safe: if it already holds an item, `take` still returns it.
 - 100 repetitions of the existing race test didn't show it. 10,000 short `take`/`shutdown` pairs hung on the old code
   (one run), and take less than 0.5 s with the fix.
+
+## Slots of a bounded `Hub` (2026-12-28, https://github.com/zio/zio/pull/11949)
+
+- A slot holds the item of index `p` when its sequence is `p + 1`, and is free for the next round at `p + capacity`.
+  The last subscriber to read an item frees the slot.
+- A publisher adds `subscribers` to the slot before it sets the sequence. To check a slot from outside, read the
+  sequence first, then `subscribers`; the other order can see a half-published slot.
+- A subscriber that leaves while an item is being published can leave a slot that nobody frees. In a sliding hub,
+  publishers then spin forever. Every path that gives up a subscription or an item must free such a slot.
+- The race is rare: 400,000 rounds left a slot occupied 36 times (capacity a power of two) and 22 times (other
+  capacities). A test with fewer than 100,000 rounds can miss it.
+- Hub indices are `Long`. A `.toInt` on one of them works until 2^31 items (https://github.com/zio/zio/pull/11950).
+  Test it by setting the counters with reflection; the compiler renames private fields, so look them up by suffix.
+
+## One fold for a waiting fiber (2026-12-28, https://github.com/zio/zio/pull/11872)
+
+A fiber that waits for a permit needs one `foldCauseZIO` around "wait, then run the effect", not one for the wait and
+another for the effect. The cleanup must then handle both cases: still queued, or already granted. Measured: 10 to 21%
+less memory per waiting fiber, and up to 23% faster.

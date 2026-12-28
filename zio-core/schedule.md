@@ -25,3 +25,15 @@ calls, and throwing functions that must make the run die.
 
 Chains of thousands of `map`, `whileOutput` or `andThen` must stay stack safe; the reviewer's checks repeated each
 3,000 times passed on both the base branch and the PR. Re-run them when changing how steps compose.
+
+## Calendar schedules skip a window that starts now (2026-12-28, https://github.com/zio/zio/pull/11937)
+
+`minuteOfHour`, `hourOfDay` and the others only accept the window that contains `now` on their first step. After that
+they take the next one, even when `now` is exactly the start of a window. `&&` looks for an overlap by stepping the
+side that is behind from the end of its window, so it can skip the only overlap, every day, and never end:
+
+- `(hourOfDay(9) || minuteOfHour(0)) && hourOfDay(10)` never recurs on `series/2.x`; with the two sides of `||`
+  swapped, it recurs at 10:00, only because `union` returned a window that ended too early;
+- fixing `union` alone makes both orders search forever. A fix that is right can expose another bug: run the cases
+  the author lists, before and after;
+- run such a test with `Live.live(effect.disconnect.timeout(3.seconds))`, or it hangs.

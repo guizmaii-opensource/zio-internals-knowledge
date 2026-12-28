@@ -40,6 +40,12 @@ Check, for each benchmark:
 A fold benchmark whose function returns `ZIO.succeed(...)` spends its time in that per-element `flatMap`, so a change
 that speeds up the `Exit` path does not show. Benchmark both shapes when the change targets one of them (#11734).
 
+A benchmark that polls to know when fibers wait measures the polling too. `SemaphoreInterruptBenchmark` polled
+`Semaphore#awaiting`, which walks the queue on `series/2.x`: with 5,000 waiters most of the time went there, and the
+"50 times faster" it reported wasn't about interruption. Wait on the fibers instead
+(`fiber.status.repeatUntil(_.isSuspended)`), and be suspicious of a huge gain (2026-12-28,
+https://github.com/zio/zio/pull/11872).
+
 ## Compare like with like
 
 - Run the base branch and the PR back to back, on the same machine, with the same JMH settings. To benchmark the base
