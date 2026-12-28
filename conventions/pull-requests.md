@@ -200,7 +200,7 @@ and its description says which PR it is stacked on, with a link to its own chang
 
 ## Before asking khajavi for a review (2026-12-28)
 
-Each point is a mistake he found in one of our PRs. Do these checks ourselves first.
+Each point is a mistake khajavi found in one of our PRs. Do these checks ourselves first.
 
 1. **Break each branch of the code we rewrote, and see a test fail.** Not only the new behaviour: every case that the
    rewrite touches. Missed: the text of a `RuntimeFailure` in `buildSummary`, the type in `TestAnnotation.equals`
@@ -224,3 +224,19 @@ Each point is a mistake he found in one of our PRs. Do these checks ourselves fi
    version that users don't run: `new OneElementConcurrentQueue()` (#11731).
 8. **Comment code that looks like a mistake**, such as an object created inside a function that `modify` can retry
    (#11730).
+
+After these checks, a separate reviewer who only gets the PR, and not our conclusions, tries to prove it wrong. Until
+that is done the PR stays a draft. On the first day it found a worse race in https://github.com/zio/zio/pull/11943 and
+untested lines in https://github.com/zio/zio/pull/11949.
+
+## Tests: simple and written out (2026-12-28)
+
+Jules prefers simple, verbose tests over smart, concise ones: one behaviour per test, a literal input and a literal
+expected value, plain `assertTrue`. No generic helper that builds the cases. Example: the 27 tests of array chunks in
+https://github.com/zio/zio/pull/11785, one per operation and class.
+
+- A failing test must not print a large value (a class file, 100,000 sizes): it hides the reason and can kill the test
+  JVM. Assert a count or a boolean.
+- Check that the input is what it says. `Chunk[Integer](1, 1, null, 2)` already holds `0` instead of `null`.
+- Check that a deliberate bug was really inserted before counting it as caught: a script whose search text doesn't match
+  leaves the code unchanged, or stops without a run.

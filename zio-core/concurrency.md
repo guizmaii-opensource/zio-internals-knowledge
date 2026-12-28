@@ -151,3 +151,15 @@ less memory per waiting fiber, and up to 23% faster.
 - To prove that a fiber waits on a `Promise`, also require `blockingOn != FiberId.None`. This only works for code that
   sets it: `Semaphore` in https://github.com/zio/zio/pull/11872 reports `None` while it waits.
 - Check such a test against a broken version that spins, not only against one that returns too early.
+
+## A scoped waiter must leave when its wait ends, not when its scope closes (2026-12-28)
+
+In `Semaphore#withPermitScoped`, a fiber that is interrupted or times out while it waits can keep its scope open for
+long. If only the scope's finalizer takes it out of the queue, it gets the next permit and holds up the fibers behind
+it. shawjef3 found it first (https://github.com/zio/zio/pull/11263), khajavi found it again in
+https://github.com/zio/zio/pull/11872. Leave the queue when the wait fails *and* when the scope closes, and only once.
+
+## `Reader#ready()` doesn't mean that a read can't block (2026-12-28)
+
+It can return `true` for a reader that then blocks on a file or on the network. Skip the blocking pool only for exact
+classes that read from memory, such as `StringReader` (https://github.com/zio/zio/pull/11726).

@@ -124,3 +124,16 @@ chunks.
 `Chunk#foreach` on an array chunk is `array.foreach`. In `Chunk#dedupe`, replacing it with
 `chunkIterator.nextAt(index)` cost 23%, and so did one more check per element inside it. A case that only concerns the
 first element (here, a leading `null`) belongs before the loop.
+
+## A `ChunkBuilder` can lose a `null` (2026-12-28)
+
+A `ChunkBuilder` picks its array from the first element. If that is a boxed `Int`, it builds an `Array[Int]`, and a
+later `null` is stored as `0`. For elements that can be `null`, collect in an `Array[AnyRef]`. khajavi found it in
+`changesWith` (https://github.com/zio/zio/pull/11733). To test it, build the input with
+`Chunk.fromArray(Array[Integer](1, 1, null, 2))`.
+
+## The `chunkIterator` of a `Vector` chunk can be read only once (2026-12-28)
+
+`nextAt(index)` ignores the index on a chunk backed by a `Vector`, so an iterator that was used for a scan can't read
+the start of the chunk again. Ask for a new `chunkIterator`. `changesWith` lost elements because of this
+(https://github.com/zio/zio/pull/11733). Test each loop over a chunk with `Chunk.fromIterable(Vector(...))`.

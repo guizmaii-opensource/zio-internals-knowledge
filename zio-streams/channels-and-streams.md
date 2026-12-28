@@ -175,3 +175,7 @@ fatal ones included. Moving user code from a channel continuation into a ZIO (`Z
 instead of `ZStream.environment.flatMap(f)`) turns a fatal error thrown by it from a defect into a fatal error of the
 fiber: say so in the PR.
 
+## `foldCauseChannel` instead of `.exit` and a match (2026-12-28)
+
+`ZChannel#foldCauseChannel` is the channel version of `foldCauseZIO`. Prefer it to `fromZIO(effect.exit).flatMap { case
+Exit.Success(_) => ...; case Exit.Failure(cause) => ... }` (Jules, on https://github.com/zio/zio/pull/11842).
