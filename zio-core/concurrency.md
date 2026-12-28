@@ -130,8 +130,6 @@ in the test, or it never slides.
   Native, `addFirst` empties and refills the whole list, so interrupt every waiter in it, not only the one put back.
 - To test one exact order of the steps, wrap the inner `MutableConcurrentQueue` in a class that runs an action before
   or after `poll` and `offer`: no luck needed, and each check gets its own test.
-- After a put-back, interrupt all the waiters, not only that one. On Native, `addFirst` empties the deque and fills it
-  again, so `shutdown` can miss them all.
 
 ## Putting a `Hub` poller back (2026-12-28, https://github.com/zio/zio/pull/11943)
 
