@@ -192,3 +192,6 @@ wrong call can cause. Don't correct the value silently either.
 - Tell sizes from counts: `take(0)` and `collectAllN(0)` are valid, `rechunk(0)` isn't.
 - Run every operator with 0 and -1 instead of reading the code. That's how `deflate(0)`, which loses all the data
   without an error, was found (https://github.com/zio/zio/issues/11881).
+- Run `scalafmt` only on the files of the change. During a merge of `series/2.x`, list them with
+  `git diff --name-only <series/2.x>`, not with `git diff HEAD`: that one also lists the merged files, and
+  `scala-2.12/zio/ChunkLike.scala` isn't formatted on `series/2.x`, so its comments get rewrapped.
