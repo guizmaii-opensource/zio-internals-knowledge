@@ -64,6 +64,10 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
 - **Don't start a child on the caller's stack** (`FiberRuntime#start`): the caller can't be interrupted while the
   child runs without suspending, and nested calls overflow the stack. `Executor#submitAndYield` starts it on the
   thread the caller is about to leave, which gives a good part of the speed without either problem.
+- **`submitAndYield` is only safe on a thread that goes back to the scheduler.** It wakes no other worker, and no other
+  worker can take the task. A fiber started with `unsafe.runOrFork` first runs on the caller's thread, which may block
+  right after: the task then waits forever. `getRunningExecutor()` is empty exactly during that time, so use
+  `startConcurrently` there. `ZIO.yieldNow` still has this problem (https://github.com/zio/zio/pull/11869).
 - **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
 - A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.

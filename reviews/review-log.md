@@ -131,6 +131,10 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11808 (stream environment) | Loses the defect of a finalizer without https://github.com/zio/zio/pull/11842 |
 | https://github.com/zio/zio/pull/11944, second review | Waiting fibers barely tested; `>+>` missing from the description |
 | https://github.com/zio/zio/pull/11955, khajavi | `get` can return a value released later; the exit given to finalizers untested |
+| https://github.com/zio/zio/pull/11717, khajavi | A `Chunk` built inside the measured method; entries held weakly, so the GC empties the map |
+| https://github.com/zio/zio/pull/11842, khajavi | Asked how much memory each pending close holds, which wasn't measured |
+| https://github.com/zio/zio/pull/11986, second review | Last offer still hangs when the scope closes; no test interrupts at each step |
+| https://github.com/zio/zio/pull/11869, khajavi | Hand-over of the thread hangs after `runOrFork`; the order flag, then interrupt had no comment |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the
