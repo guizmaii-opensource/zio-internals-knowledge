@@ -95,3 +95,10 @@ such mutants under an outer limit (`timeout 600 sbt ...`), and count a hang as "
 A test repeated 200,000 times still missed a race in `Semaphore`, because the fiber it aimed at was first in line. With
 20 fibers ahead of it, 100 repetitions were enough. Check a race test several times against the broken version, and
 widen the window rather than add repetitions.
+
+`fiber.interruptFork` only starts a fiber that interrupts, so the next line of the test can run first. Use
+`fiber.interruptAsFork(FiberId.None)`: the fiber has the message when it returns. A test of an interruption during a
+finalizer passed on broken code because of this (https://github.com/zio/zio/pull/11977).
+
+khajavi ran a race test of https://github.com/zio/zio/pull/11943 four times on the old code: it passed twice. Run it at
+least 8 times there, and raise the repetitions until it fails each time.

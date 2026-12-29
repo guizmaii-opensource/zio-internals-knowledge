@@ -220,11 +220,17 @@ before closing the previous one, and waited forever with a single permit
   `DeferedUpstream` (`ZPipeline.fromFunction`, whose function can run it anywhere). There, the upstream must hand its
   finalizers over, and the fiber of the outer channel runs them.
 - That hand-over needs a compare-and-set. A read and a write of a `@volatile` field lose a finalizer when two fibers do
-  it
-  at the same time: about a third of the runs of a stress program on `series/2.x`.
+  it at the same time: about a third of the runs of a stress program on `series/2.x`.
 - "In another fiber" is only known when the executor reaches the `Bridge`, after other executors were created. So they
   look it up each time (`Downstream#isInAnotherFiber`). A function captured at creation is out of date, and
   `ZStream#>>>` puts one more executor in between.
+- An upstream in another fiber can still hand over a finalizer while the outer channel ends. Whatever is there once the
+  upstream is closed must run right then, on each of the three ways to end (done, failed child, dying finalizer).
+  Otherwise the resource stays open during everything that comes after the `flatMap`.
+- An effect inside a child also counts: before it runs, the substreams that finished downstream must be closed. Checking
+  the next channel downstream is enough, because the channels after it finish their substreams first.
+- A buffering operator between two `flatMap`s (`zipWithNext`, `grouped`, `rechunk`) can emit an element whose resource
+  is already closed, as it does after a single `flatMap`.
 - A finalizer's failure that is kept for later must be taken once (`getAndSet(null)`), or it's reported twice.
 - Test with three `flatMap`s as well as two, and with `mapZIOPar`, `ZPipeline.fromFunction` and `ZStream.unwrap` in
   between. Compare the fiber that opens a resource with the one that closes it: with `mapZIOPar` in the stream, that is
@@ -246,6 +252,9 @@ runs in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or 
   the rest of the stream runs no effect. Before, it did so for each chunk. A test that uses `tap` hides this.
 - **A `VirtualMachineError` is no longer fatal.** `ChannelExecutor` catches every `Throwable`, so the stream dies with
   it. Code that runs in the fiber's own loop, such as the continuation of a `flatMap`, still ends the JVM.
+  `ZChannel.unwrap(expression)` has this problem when `expression` itself calls user code. Write
+  `ZChannel.unwrap(ZIO.suspendSucceed(expression))`, which also keeps the stack trace of a defect
+  (https://github.com/zio/zio/pull/11733).
 - **An `InterruptedException` thrown in the fiber's own loop** adds an `Interrupt` to the cause. `ZIO.attempt` catches
   it, so a hand-written `try` must catch it too.
 

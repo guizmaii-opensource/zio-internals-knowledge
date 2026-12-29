@@ -122,6 +122,9 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11956 (`Cause#squash`) | Tests hard to read; a method that also changes was missing from the description |
 | https://github.com/zio/zio/pull/11957 (`ZStream#onError`) | The cleanup ran after a success |
 | https://github.com/zio/zio/pull/11968 (`ZIO.memoize`) | No test for the caller's interruptibility, nor for a function that interrupts itself |
+| https://github.com/zio/zio/pull/11977 (nested `flatMap`s) | A resource handed over late stayed open; an effect inside a child still hung; 8 broken versions passed the tests |
+| https://github.com/zio/zio/pull/11733 (stream operators) | A fatal error became a defect; slower interruption not described; a loop with a test one element too short |
+| https://github.com/zio/zio/pull/11840 (fiber observers) | Nothing in the code; a sentence of the description about exceptions was misleading |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the

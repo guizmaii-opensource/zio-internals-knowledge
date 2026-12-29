@@ -294,4 +294,7 @@ https://github.com/zio/zio/pull/11726. Each line is a broken version that passed
 - **`Scoped` variants.** Check that the resource is still open inside the scope, and closed after it.
 - **A difference in each position.** An equality test whose unequal pairs differ only in the last character doesn't
   notice that the others are ignored. Include a different first and middle one, and two swapped ones.
+- **Two loops over one chunk.** When the first loop stops at a condition and a second one goes on, the second one needs
+  two elements of its own that meet the condition. `1, 2, 3, 10` left it one (https://github.com/zio/zio/pull/11733).
+- **A changed expected result can drop coverage.** Check which broken versions the old one caught.
 - **The rare branch evaluates its by-name parameter.** "Once per run" was tested only without the timeout firing.
