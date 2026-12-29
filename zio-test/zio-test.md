@@ -77,10 +77,23 @@ ran the 6 tests of `ensuringWith` and the test `ensuring`, none of the 3 new tes
 "mutation check" passed. Use a phrase from the new tests' own names, and check that the count of tests run, and
 failed, is the one expected. "0 failed" from a mutation run is a red flag, not a result.
 
+## "exit=0" with no test (2026-12-29)
+
+`testOnly` with a wrong class name runs nothing and succeeds. `MetricSpec` is in `zio/metrics/`, but its package is
+`zio`: `testOnly zio.metrics.MetricSpec` runs 0 tests. Always look for the "N tests passed" line, and compare N with the
+number of tests expected.
+
 ## A mutation that breaks `timeout` hangs the suite (2026-12-26)
 
 zio-test uses `timeout` itself, so a mutant whose timeouts never interrupt hangs the run instead of failing a test. Run
 such mutants under an outer limit (`timeout 600 sbt ...`), and count a hang as "not proven" unless you know its cause.
+
+## Test a fiber that waits (2026-12-30)
+
+`++` interrupts one side when the other one dies, so "the build dies with the exception" also passes when the waiting
+fiber is never woken. Let both sides recover (`catchAllCause`), so that only the wait can end the test. Three broken
+versions of https://github.com/zio/zio/pull/11944 passed all of its tests: test two waiting fibers, a failure while a
+fiber waits, and the interruption of a waiting fiber.
 
 ## Tests that need the garbage collector (2026-12-29)
 

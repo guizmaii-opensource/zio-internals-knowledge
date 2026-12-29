@@ -155,6 +155,12 @@ the result can depend on what runs upstream. Measure each such change on its own
 deadline is the only one pays for that each time; an application usually has an earlier one pending. It changes which
 version wins, so measure both.
 
+## `-jvmArgsAppend` replaces the one of the annotation (2026-12-30)
+
+JMH doesn't add the flag to `@Fork(jvmArgsAppend = ...)`, it replaces it: a benchmark that needs `-Xss16m` then
+overflows its stack. Use `-jvmArgsPrepend` on the command line (khajavi,
+https://github.com/zio/zio/pull/11715#pullrequestreview-6546067651).
+
 ## A disturbed run (2026-12-29)
 
 Look at the raw iterations before reading the table. On https://github.com/zio/zio/pull/11806, one run had iterations

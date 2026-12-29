@@ -24,6 +24,10 @@
   the acquisition, each new finalizer runs at once: a pool closes before the connection that uses it is opened. The
   separate review of https://github.com/zio/zio/pull/11958 found this. Test it with two resources and a wait between.
 
+- A fix that starts to release something can release what a caller still uses. Before
+  https://github.com/zio/zio/pull/11955, a value obtained with `Cached#get` stayed open by accident after a refresh. Say
+  it in the Scaladoc, in `docs/` and in the release note.
+
 ## What a layer costs on each run (2026-12-27, https://github.com/zio/zio/pull/11939)
 
 - On 2.1.28 each `++` starts 5 fibers: 2 to build, and 3 to close child scopes in parallel, even with nothing to
@@ -47,3 +51,5 @@
 - **`build` calls `scope` on the outermost layer, not `getOrElseMemoize`.** A combination there has no inner scope, so
   what one side acquired stays open after the other side fails, until the outer scope closes. Test
   `ZIO.scoped(layer.build.exit *> check)`, not only `provideLayer`, whose own scope hides it.
+- `>+>` combines `self` with `self >>> that` (`ZLayer.ZipWith`, or `++` in one overload), so a change to how `++` and
+  `<*>` are built changes it too. List it with them in the description.
