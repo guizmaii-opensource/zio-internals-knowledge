@@ -282,9 +282,11 @@ https://github.com/zio/zio/pull/11785, one per operation and class.
 From the separate reviews of https://github.com/zio/zio/pull/11734, https://github.com/zio/zio/pull/11863 and
 https://github.com/zio/zio/pull/11726. Each line is a broken version that passed all the tests.
 
-- **State between chunks.** A stateful operator needs a test with two chunks, once with a function that returns `Exit`s.
-- **The stream before a sink fails.** A sink that swallows this error passes when only its own function fails in tests.
+- **State between chunks.** A stateful operator needs a test with two chunks, once with a function that returns
+  `Exit`s.
+- **The stream before a sink fails.** A sink that swallows this error passes when only its own function fails in
+  tests.
 - **`Scoped` variants.** Check that the resource is still open inside the scope, and closed after it.
-- **A difference in each position.** An equality test whose unequal pairs differ only in the last character doesn't notice
-  that the others are ignored. Include a different first and middle one, and two swapped ones.
+- **A difference in each position.** An equality test whose unequal pairs differ only in the last character doesn't
+  notice that the others are ignored. Include a different first and middle one, and two swapped ones.
 - **The rare branch evaluates its by-name parameter.** "Once per run" was tested only without the timeout firing.
