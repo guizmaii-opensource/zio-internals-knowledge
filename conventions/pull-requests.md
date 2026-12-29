@@ -276,6 +276,11 @@ https://github.com/zio/zio/pull/11785, one per operation and class.
   expected value isn't the next one of a plain `java.util.Random`.
 - **Interruption still works.** In an `uninterruptibleMask`, a test must interrupt the waiting part, or nothing fails
   when `restore` is missing (https://github.com/zio/zio/pull/11823#discussion_r5082649932).
+- **Each `uninterruptible`, and the order of steps around a failure.** Removing the `ZIO.uninterruptible` of
+  `ScopedRef.fromAcquire`, or forking its scope before the acquisition, broke no test
+  (https://github.com/zio/zio/pull/11958#discussion_r5085193417). Interrupt from outside while an uninterruptible
+  acquisition waits on a promise, then complete the promise. For leftovers, check `scope.size == 0`.
+- **A behaviour change belongs in three places:** the Scaladoc, the page in `docs/` and the release note.
 
 ### Cases that our own reviewers found missing (2026-12-29)
 
