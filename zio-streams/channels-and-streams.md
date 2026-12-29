@@ -262,4 +262,5 @@ runs in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or 
   it, so a hand-written `try` must catch it too.
 
 Removing a `concatMap` layer can also uncover a bug that the layer hid: `mapAccum` without it loses the defect of a
-finalizer until https://github.com/zio/zio/pull/11842 is merged. Compare old and new code with finalizers that die.
+finalizer until https://github.com/zio/zio/pull/11842 is merged, and so do `updateService`, `serviceWithStream` and
+`environmentWithStream` (https://github.com/zio/zio/pull/11808). Compare old and new code with finalizers that die.

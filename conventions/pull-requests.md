@@ -154,7 +154,12 @@ A red check is either yours to fix or a known flake to re-run; tell which before
 
 `series/2.x` has `dismiss_stale_reviews: true` and requires one approval. Any push after an approval, even a test,
 drops it. Before merging an approved PR, apply only description fixes; put optional code or test suggestions in a
-follow-up PR. Don't merge past the protection with `--admin`.
+follow-up PR. Don't merge past the protection with `--admin`. On 2026-12-29 five approvals were lost this way in one
+evening, each for a small optional remark.
+
+Read the whole review again right before the merge, and compare `lastEditedAt` (GraphQL, `reviews`) with what you read.
+khajavi edited the approval of https://github.com/zio/zio/pull/11956 four seconds before it was merged, to ask whether
+the change should wait for 2.2.0. `gh api …/reviews` doesn't show that a review was edited.
 
 ## Title prefix (2026-12-25)
 

@@ -108,3 +108,9 @@ class instead of adding a filter. Run `mimaChecks` with `++3.3.9` and `++2.13.18
 
 `coreJVM/compile` on 2.12 doesn't cover a new test: run `coreTestsJVM/Test/compile`. The `assertTrue` macro of 2.12
 rejects `assertTrue(list.forall(identity))` with a type mismatch. Compute the boolean outside the assertion.
+
+## Excluding files from `actions/cache` (2026-12-29, https://github.com/zio/zio/pull/11772)
+
+`!~/.m2/repository/**/*.lastUpdated` in `path` has no effect when `~/.m2/repository` is listed too: the action matches
+only the directory, then `tar` archives all of it. Delete the files in a step after the tests: the cache is saved after
+all the steps. khajavi found it by running the code of the action.

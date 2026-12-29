@@ -37,3 +37,13 @@
 - With the forks gone, a `++` still allocated 6.8 KB against 0.7 KB for `ZEnvironment#union`. The `MemoMap` made a
   promise, a scope and a finalizer per layer. For the bytes of a single run, `getThreadAllocatedBytes` around
   `unsafe.run` in a loop is exact in a few seconds, and needs no quiet machine.
+- **Sequential instead of parallel is a behaviour change, even for a layer that only holds a value.** The right side
+  isn't built when the left one fails or never ends, a value that throws no longer interrupts the other side, the cause
+  holds one failure instead of both, and custom `FiberRef` `fork` and `join` functions no longer run.
+- **Don't share a value between fibers with a `lazy val`.** The second fiber blocks its thread while the first one
+  computes, and the two deadlock when that code needs a thread of the same small pool. Use an `AtomicReference` that
+  creates a `Promise` only when a second fiber comes (https://github.com/zio/zio/pull/11944). A `lazy val` also computes
+  the value again after a failure.
+- **`build` calls `scope` on the outermost layer, not `getOrElseMemoize`.** A combination there has no inner scope, so
+  what one side acquired stays open after the other side fails, until the outer scope closes. Test
+  `ZIO.scoped(layer.build.exit *> check)`, not only `provideLayer`, whose own scope hides it.
