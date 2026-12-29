@@ -264,3 +264,16 @@ runs in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or 
 Removing a `concatMap` layer can also uncover a bug that the layer hid: `mapAccum` without it loses the defect of a
 finalizer until https://github.com/zio/zio/pull/11842 is merged, and so do `updateService`, `serviceWithStream` and
 `environmentWithStream` (https://github.com/zio/zio/pull/11808). Compare old and new code with finalizers that die.
+
+## Who sends the last message (2026-12-30, https://github.com/zio/zio/pull/11986)
+
+In `mapOutZIOParUnordered`, a failing element signalled the error first and offered `Failure` to the queue second. The
+signal closed the scope of the elements, which interrupted that offer, and the same signal interrupted the producer that
+would have offered `Done`: the writer waited forever.
+
+- One fiber that can't be interrupted has to send the last message in each case. Otherwise, offer the message before the
+  signal, like `mergeAllWith`, or queue the fiber of each element, like `mapOutZIOPar`.
+- **A test that hangs from time to time can be a bug.** This one was listed as a flake for five days. A state dump of the
+  operator at the hang found the cause: the queue, the promises, the permits, and how each fiber ended.
+- For a deterministic test, run the stream on an `Executor` that keeps its tasks until the test runs them, first or last
+  submitted first.
