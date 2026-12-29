@@ -290,3 +290,6 @@ for space in the queue when the scope closes, and the finalizer that shuts the q
   channel, with `ZChannel.fromZIO(ZIO.withFiberRuntime(…)) *> channel`.
 - Such a test must fail on the old code, at the expected steps. Two versions of this one passed on it, because they
   never paused the right fiber.
+- **A test that blocks its thread belongs in `ZIO.attemptBlocking`.** Each test of this spec waited, on a scheduler thread,
+  for a fiber that another scheduler thread had to start. With 4 CPUs all threads waited, and CI hung for 60 minutes. A
+  Mac with more cores hides it: run such a spec once with `-XX:ActiveProcessorCount=4` in `Test / javaOptions`.
