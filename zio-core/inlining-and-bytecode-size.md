@@ -35,7 +35,8 @@ keep a margin under 325: a later edit of a few lines can push it over and lose t
   8 to 15 bytes per pattern. Scala 3.3, 3.9.0 and 3.9.1-RC1 do the same; 3.7 and 3.8 emit 5 more bytes. In a hot method
   near the budget, write a type pattern and read the fields: `case node: Then[_] => val left = node.left`. On #11740
   that took the `isInterruptedOnly` loop from 335 to 286 bytes on Scala 3 (316 on 2.13), and made it 1.1x to 3.4x
-  faster on Scala 3 with no loss on 2.13.
+  faster on Scala 3 with no loss on 2.13. Jules reported it on 2026-12-29:
+  https://github.com/scala/scala3/issues/27949.
 - **Alternatives of nested patterns are expanded one by one.** `case Then(_: Fail[_] | _: Die, _) | Then(_, ...) | ...`
   repeats the `Then` test, the field read and the leaf tests for each alternative, and the later cases repeat them
   again: the loop grew to about 510 bytes on Scala 3 and 690 on 2.13.

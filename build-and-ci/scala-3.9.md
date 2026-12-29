@@ -16,7 +16,8 @@ From the work on the Scala 3.9 update (https://github.com/zio/zio/pull/11340) in
   `SerializableSpec` "ZIO is serializable" fails when inlining from `zio.**`. With `scala.**` no test fails, although
   24 classes have such lambdas: a green build proves nothing here, scan the bytecode.
 
-Until the last one is fixed, don't release with `-opt-inline` on Scala 3. No report of it existed on 2026-12-27.
+Until the last one is fixed, don't release with `-opt-inline` on Scala 3. Jules reported it on 2026-12-29:
+https://github.com/scala/scala3/issues/27950.
 
 ## Moving to 3.9.1
 
