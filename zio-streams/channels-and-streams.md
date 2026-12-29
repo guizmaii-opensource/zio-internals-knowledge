@@ -210,11 +210,24 @@ A `ConcatAll` only pulls its upstream once its last child is finished. So the fi
 at once: nothing downstream uses it any more. `ChannelExecutor` used to hand them to the outer `ConcatAll`, which ran
 them at its next element. An effect of the upstream could run before that, so nested `flatMap`s opened the next resource
 before closing the previous one, and waited forever with a single permit
-(https://github.com/zio/zio/issues/11976, fixed in the draft https://github.com/zio/zio/pull/11977).
+(https://github.com/zio/zio/issues/11976, fixed in https://github.com/zio/zio/pull/11977).
+
+**This is only true within one fiber.** The first version of that PR missed it, and its review found the bugs.
 
 - The outer channel may still hold the finalizers of its own last child: run those first. If one dies, the outer channel
   fails, not its upstream, or a `catchAllCause` between the two recovers from the wrong failure.
-- `Bridge` (`mapZIOPar` and `merge` in a pipeline) is the exception: its upstream runs in another fiber.
+- Two places run the upstream in another fiber: `Bridge` (`mapZIOPar`, `mergeAll` and `buffer` in a pipeline) and
+  `DeferedUpstream` (`ZPipeline.fromFunction`, whose function can run it anywhere). There, the upstream must hand its
+  finalizers over, and the fiber of the outer channel runs them.
+- That hand-over needs a compare-and-set. A read and a write of a `@volatile` field lose a finalizer when two fibers do it
+  at the same time: about a third of the runs of a stress program on `series/2.x`.
+- "In another fiber" is only known when the executor reaches the `Bridge`, after other executors were created. So they
+  look it up each time (`Downstream#isInAnotherFiber`). A function captured at creation is out of date, and
+  `ZStream#>>>` puts one more executor in between.
+- A finalizer's failure that is kept for later must be taken once (`getAndSet(null)`), or it's reported twice.
+- Test with three `flatMap`s as well as two, and with `mapZIOPar`, `ZPipeline.fromFunction` and `ZStream.unwrap` in
+  between. Compare the fiber that opens a resource with the one that closes it: with `mapZIOPar` in the stream, that is
+  not always the fiber that calls `runDrain`.
 - To test `flatMap`, nest two of them and put a `mapZIO` before the first. `ZStream(1, 2)` alone runs no effect between
   its elements, and hides the bug.
 - https://github.com/zio/zio/pull/10343 and https://github.com/zio/zio/pull/10760 changed this code and were reverted.
