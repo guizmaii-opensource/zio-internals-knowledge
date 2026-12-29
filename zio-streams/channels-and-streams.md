@@ -236,3 +236,18 @@ before closing the previous one, and waited forever with a single permit
 
 A difference between random programs and a model is worth explaining one by one, even when the old code has it too: this
 bug showed up as 3 programs out of 22,699.
+
+## Moving user code from an effect into the channel loop (2026-12-29)
+
+Found by the separate review of https://github.com/zio/zio/pull/11726. When user code moves out of `ZIO.attempt` and runs
+in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or describe them:
+
+- **Interruption is slower.** The executor returns to the fiber only every 128 channel steps, about 32 chunks, when the rest
+  of the stream runs no effect. Before, it did so for each chunk. A test that uses `tap` hides this.
+- **A `VirtualMachineError` is no longer fatal.** `ChannelExecutor` catches every `Throwable`, so the stream dies with it.
+  Code that runs in the fiber's own loop, such as the continuation of a `flatMap`, still ends the JVM.
+- **An `InterruptedException` thrown in the fiber's own loop** adds an `Interrupt` to the cause. `ZIO.attempt` catches it,
+  so a hand-written `try` must catch it too.
+
+Removing a `concatMap` layer can also uncover a bug that the layer hid: `mapAccum` without it loses the defect of a
+finalizer until https://github.com/zio/zio/pull/11842 is merged. Compare old and new code with finalizers that die.
