@@ -32,7 +32,8 @@ keep a margin under 325: a later edit of a few lines can push it over and lose t
   `getstatic Then$.MODULE$`, `invokevirtual Then$.unapply` (which returns its argument), then `_1()` and `_2()` on the
   result, plus two extra local copies per bound variable. 2.13 calls `left()` and `right()` on the cast value. The JIT
   removes the call once the method is inlined, so it allocates nothing and costs no time by itself, but it adds about
-  8 to 15 bytes per pattern. Scala 3.3, 3.9.0 and 3.9.1-RC1 do the same; 3.7 and 3.8 emit 5 more bytes. In a hot method
+  8 to 15 bytes per pattern. Every Scala 3 version does it. 3.7.4, 3.8.1,
+  3.10.1, 3.10.2-RC4 and the nightly of 2026-12-29 emit 5 more bytes than 3.3.9, 3.8.4 and 3.9.0. In a hot method
   near the budget, write a type pattern and read the fields: `case node: Then[_] => val left = node.left`. On #11740
   that took the `isInterruptedOnly` loop from 335 to 286 bytes on Scala 3 (316 on 2.13), and made it 1.1x to 3.4x
   faster on Scala 3 with no loss on 2.13. Jules reported it on 2026-12-29:

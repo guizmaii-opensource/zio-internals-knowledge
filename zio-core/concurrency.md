@@ -216,3 +216,16 @@ succeeded. Whatever the region produced has to be stored inside it.
 
 If `release` checks for waiters before it adds its permits, a fiber that starts to wait in between is never woken.
 khajavi found that no test showed it. The one that does: 3 fibers that each take and release one permit 3,000 times.
+
+## `race` can't run one side on the current fiber (2026-12-29)
+
+`race` starts two fibers, and the caller only waits. Running one side on the caller's fiber would save one, but changes
+what users can observe:
+
+- An interrupted caller runs its own finalizers at once, without waiting for the two sides. On one stack, the side's
+  finalizers must end first. When they wait for a finalizer of the caller, that hangs, as with `timeout` above.
+- Interruption belongs to a whole fiber. "Interrupt this side, then go on" needs a new mechanism in the run loop.
+- The side would have the caller's `fiberId`, which logs, `ZIO.fiberId` and fiber-keyed locks can see.
+
+cats-effect, Kyo and Ox also start one fiber or fork per side. Kotlin's `withTimeout` runs in place, because its
+cancellation belongs to a scope. The option was raised in https://github.com/zio/zio/issues/7628, and never built.
