@@ -262,3 +262,17 @@ https://github.com/zio/zio/pull/11785, one per operation and class.
   that you are testing: `chunk.chunkIterator.nextAt(0)`.
 - Check that a deliberate bug was really inserted before counting it as caught: a script whose search text doesn't match
   leaves the code unchanged, or stops without a run.
+
+### Cases that khajavi found missing (2026-12-29)
+
+- **Nested use of the same operator.** The test of `provideEnvironment` needs one inside another: without it, code that
+  puts back the outermost environment instead of the previous one passes
+  (https://github.com/zio/zio/pull/11931#discussion_r5082656158).
+- **One element only.** `mergeAllWith` was tested with two inner channels, so the `null` was already combined into a
+  string when it reached the last step. A single one reaches that step
+  (https://github.com/zio/zio/pull/11775#discussion_r5082463192).
+- **What an operation leaves behind.** "Same bytes for the same seed" doesn't check the seed left for the next call.
+  Draw one more value after it (https://github.com/zio/zio/pull/11941). `TRandom` reseeds after each call, so the
+  expected value isn't the next one of a plain `java.util.Random`.
+- **Interruption still works.** In an `uninterruptibleMask`, a test must interrupt the waiting part, or nothing fails
+  when `restore` is missing (https://github.com/zio/zio/pull/11823#discussion_r5082649932).

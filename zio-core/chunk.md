@@ -132,6 +132,14 @@ later `null` is stored as `0`. For elements that can be `null`, collect in an `A
 `changesWith` (https://github.com/zio/zio/pull/11733). To test it, build the input with
 `Chunk.fromArray(Array[Integer](1, 1, null, 2))`.
 
+This is a known and documented limit, not a new bug: on the JVM, `:+`, `+:`, `updated`, `map`, `filter`, `take` and
+`Chunk.from` all give `0` in this case, because copying a `null` into an `Array[Int]` unboxes it to `0` without any
+exception. So a `catch` of `ClassCastException` around such a copy doesn't see it: compare the class tags before the
+copy (https://github.com/zio/zio/pull/11822#discussion_r5082551230).
+
+A copy into an array of the wrong class throws `ClassCastException` for a primitive array, and `ArrayStoreException` for
+an array of references such as `Array[String]`. A fallback has to catch both.
+
 ## The `chunkIterator` of a `Vector` chunk can be read only once (2026-12-28)
 
 `nextAt(index)` ignores the index on a chunk backed by a `Vector`, so an iterator that was used for a scan can't read

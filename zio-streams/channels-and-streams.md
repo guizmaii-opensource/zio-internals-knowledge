@@ -219,7 +219,8 @@ before closing the previous one, and waited forever with a single permit
 - Two places run the upstream in another fiber: `Bridge` (`mapZIOPar`, `mergeAll` and `buffer` in a pipeline) and
   `DeferedUpstream` (`ZPipeline.fromFunction`, whose function can run it anywhere). There, the upstream must hand its
   finalizers over, and the fiber of the outer channel runs them.
-- That hand-over needs a compare-and-set. A read and a write of a `@volatile` field lose a finalizer when two fibers do it
+- That hand-over needs a compare-and-set. A read and a write of a `@volatile` field lose a finalizer when two fibers do
+  it
   at the same time: about a third of the runs of a stress program on `series/2.x`.
 - "In another fiber" is only known when the executor reaches the `Bridge`, after other executors were created. So they
   look it up each time (`Downstream#isInAnotherFiber`). A function captured at creation is out of date, and

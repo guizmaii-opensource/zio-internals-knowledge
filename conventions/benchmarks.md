@@ -154,3 +154,9 @@ the result can depend on what runs upstream. Measure each such change on its own
 `ScheduledThreadPoolExecutor` wakes its thread when a new task becomes the first of its queue. A benchmark whose
 deadline is the only one pays for that each time; an application usually has an earlier one pending. It changes which
 version wins, so measure both.
+
+## A disturbed run (2026-12-29)
+
+Look at the raw iterations before reading the table. On https://github.com/zio/zio/pull/11806, one run had iterations
+that fell from 19,000 to 3,897 ops/s, and the table showed -8.6% "(within noise)". Measure again: don't drop the run,
+and don't conclude from it either.
