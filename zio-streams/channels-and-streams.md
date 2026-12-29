@@ -203,3 +203,22 @@ Exit.Success(_) => ...; case Exit.Failure(cause) => ... }` (Jules, on https://gi
 A `ChannelExecutor` can keep finalizers and run them later with the exit of whoever closes it. A finalizer that reacts
 to a failure or an interruption (`ZStream#onError`) can then see an interruption after the stream has succeeded.
 Remember that the stream ended, and test the operator on a stream that succeeds inside a fiber that is interrupted.
+
+## When the upstream runs, everything downstream is done with its last element (2026-12-29)
+
+A `ConcatAll` only pulls its upstream once its last child is finished. So the finalizers of a finished substream can run
+at once: nothing downstream uses it any more. `ChannelExecutor` used to hand them to the outer `ConcatAll`, which ran
+them at its next element. An effect of the upstream could run before that, so nested `flatMap`s opened the next resource
+before closing the previous one, and waited forever with a single permit
+(https://github.com/zio/zio/issues/11976, fixed in the draft https://github.com/zio/zio/pull/11977).
+
+- The outer channel may still hold the finalizers of its own last child: run those first. If one dies, the outer channel
+  fails, not its upstream, or a `catchAllCause` between the two recovers from the wrong failure.
+- `Bridge` (`mapZIOPar` and `merge` in a pipeline) is the exception: its upstream runs in another fiber.
+- To test `flatMap`, nest two of them and put a `mapZIO` before the first. `ZStream(1, 2)` alone runs no effect between
+  its elements, and hides the bug.
+- https://github.com/zio/zio/pull/10343 and https://github.com/zio/zio/pull/10760 changed this code and were reverted.
+  Kyri asked for the hand-over to be redone "in a proper way" (https://github.com/zio/zio/pull/10855).
+
+A difference between random programs and a model is worth explaining one by one, even when the old code has it too: this
+bug showed up as 3 programs out of 22,699.
