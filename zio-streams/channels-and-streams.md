@@ -273,7 +273,7 @@ would have offered `Done`: the writer waited forever.
 
 - One fiber that can't be interrupted has to send the last message in each case. Otherwise, offer the message before the
   signal, like `mergeAllWith`, or queue the fiber of each element, like `mapOutZIOPar`.
-- **A test that hangs from time to time can be a bug.** This one was listed as a flake for five days. A state dump of the
-  operator at the hang found the cause: the queue, the promises, the permits, and how each fiber ended.
+- **A test that hangs from time to time can be a bug.** This one was listed as a flake for five days. A dump of the
+  operator's state at the hang found the cause: the queue, the promises, the permits, and how each fiber ended.
 - For a deterministic test, run the stream on an `Executor` that keeps its tasks until the test runs them, first or last
   submitted first.
