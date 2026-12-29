@@ -277,3 +277,16 @@ would have offered `Done`: the writer waited forever.
   operator's state at the hang found the cause: the queue, the promises, the permits, and how each fiber ended.
 - For a deterministic test, run the stream on an `Executor` that keeps its tasks until the test runs them, first or last
   submitted first.
+
+The separate review of the first version found a new, rare hang. A last message that can't be interrupted can also wait
+for space in the queue when the scope closes, and the finalizer that shuts the queue down hadn't run yet.
+
+- **Finalizers run in reverse order.** Register the shutdown of a queue *after* the `forkIn(scope)` of the fiber that
+  offers to it, both in one `ZIO.uninterruptibleMask`, so that the shutdown runs first and ends the offer.
+- **Test an interruption at each step:** a `Supervisor` with `onEffect` (and `OpSupervision` enabled) pauses the fiber
+  before step n, another thread runs the other fibers and interrupts, for n from 1 to more than the number of steps.
+  `CooperativeYielding` doesn't help: a fiber yields only every 10,240 operations.
+- **`ZChannel#runDrain` runs the channel in another fiber** than its caller. Take the fiber to pause from inside the
+  channel, with `ZChannel.fromZIO(ZIO.withFiberRuntime(…)) *> channel`.
+- Such a test must fail on the old code, at the expected steps. Two versions of this one passed on it, because they
+  never paused the right fiber.
