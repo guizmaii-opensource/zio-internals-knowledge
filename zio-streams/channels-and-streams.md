@@ -227,8 +227,11 @@ before closing the previous one, and waited forever with a single permit
 - An upstream in another fiber can still hand over a finalizer while the outer channel ends. Whatever is there once the
   upstream is closed must run right then, on each of the three ways to end (done, failed child, dying finalizer).
   Otherwise the resource stays open during everything that comes after the `flatMap`.
-- An effect inside a child also counts: before it runs, the substreams that finished downstream must be closed. Checking
-  the next channel downstream is enough, because the channels after it finish their substreams first.
+- An effect inside a child also counts: before it runs, the substreams that finished downstream must be closed. Check
+  all the channels downstream, not just the next one: on the right side of a `++`, the next `flatMap` is new and holds
+  nothing, while the one after it still holds what it made from the left side.
+- 10,000 random programs and all the tests passed without that check. When a broken version survives, look for a
+  program that tells it apart before deciding that the code isn't needed.
 - A buffering operator between two `flatMap`s (`zipWithNext`, `grouped`, `rechunk`) can emit an element whose resource
   is already closed, as it does after a single `flatMap`.
 - A finalizer's failure that is kept for later must be taken once (`getAndSet(null)`), or it's reported twice.
