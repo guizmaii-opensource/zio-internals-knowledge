@@ -82,6 +82,9 @@ Source: zio/zio#11770 (2026-12-14).
 
 ## Descriptions
 
+- **Start with a short "Problem and solution" section** (`AGENTS.md` of zio/zio, https://github.com/zio/zio/pull/11971,
+  2026-12-30): plain English, for a reader who has not seen the code, with a small snippet if it helps. The details come
+  after it. "Problem" and "Fix" sections in plain words do the same. Tables of commits and internals don't.
 - Say what changed, why, and how it was verified. Back every performance claim with a benchmark table: base branch
   versus PR, same machine, same settings, with error bars. Write "(within noise)" after a change when its two rounds
   disagree on the direction or its ± ranges overlap; no other marker (no `*`). Report slowdowns instead of leaving
