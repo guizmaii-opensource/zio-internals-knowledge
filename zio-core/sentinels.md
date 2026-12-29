@@ -26,6 +26,25 @@ private[zio] object NoValue
 - An `object` is enough: `val NoValue: AnyRef = new AnyRef` is not better, and `@noinline` does not apply to objects
   (it applies to methods and call sites).
 - A sentinel must never be visible to user code: it must not be emitted, returned or passed to a user function.
+- Never compare a value with `!=` or `==` while the state can be `NoValue`: that passes it to the `equals` of a user
+  type. Check `eq NoValue` first.
+
+### Exception: a tight comparison loop (`Chunk#dedupe`, #11806, 2026-12-29)
+
+That first check has a cost when the loop does almost nothing else. `dedupe` on 10,000 elements, in ops/s:
+
+| Version | Numbers, Scala 3 | Numbers, 2.13 | Strings, Scala 3 | Strings, 2.13 |
+|---|---:|---:|---:|---:|
+| `series/2.x`: from `null`, drops the leading `null`s | 47,932 | 47,784 | 25,497 | 25,498 |
+| From `null`, a leading `null` added before the loop | 48,272 | 48,305 | 24,964 | 25,338 |
+| `NoValue`, checked first | 35,947 | 36,026 | 23,413 | 24,239 |
+| Loop over `chunkIterator` from the second element | 37,952 | 36,860 | 26,955 | 27,300 |
+| `head`, then `drop(1).foreach` | 36,177 | 34,162 | 23,101 | 21,154 |
+
+Jules chose the second one: it handles the one special case before the loop and costs nothing. [The chunk
+page](chunk.md) had recorded this cost two days before the switch to `NoValue`: read it before touching such a loop, and
+measure. `Chunk#updated` keeps `NoValue`, because its lookup compares it
+once per call, not per element.
 
 ## Decision: one shared `NoValue`, not one marker per use
 
