@@ -135,6 +135,10 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11842, khajavi | Asked how much memory each pending close holds, which wasn't measured |
 | https://github.com/zio/zio/pull/11986, second review | Last offer still hangs when the scope closes; no test interrupts at each step |
 | https://github.com/zio/zio/pull/11869, khajavi | Hand-over of the thread hangs after `runOrFork`; the order flag, then interrupt had no comment |
+| https://github.com/zio/zio/pull/11718, khajavi | The rewritten STM benchmarks allocate more: `ZSTM.foreachDiscard` uses `*>`, which is `zip` plus `map` |
+| https://github.com/zio/zio/pull/11785, khajavi | `takeWhile` past the end of a chunk isn't caught by its result, only by recording the elements that the predicate sees |
+| https://github.com/zio/zio/pull/11977, khajavi | The gap listed for `++` also happens inside one chunk; a test passed without the line it was written for |
+| https://github.com/zio/zio/pull/11864, khajavi | All new tests let the stream finish: none for an early stop or an interruption |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the

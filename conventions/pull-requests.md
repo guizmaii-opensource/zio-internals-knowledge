@@ -282,6 +282,8 @@ https://github.com/zio/zio/pull/11785, one per operation and class.
 - **What an operation leaves behind.** "Same bytes for the same seed" doesn't check the seed left for the next call.
   Draw one more value after it (https://github.com/zio/zio/pull/11941). `TRandom` reseeds after each call, so the
   expected value isn't the next one of a plain `java.util.Random`.
+- **Each way a stream or an effect can end,** when the change is about finalizers: a normal end, `take(1)`, a failure, a
+  defect and an interruption. The four tests of https://github.com/zio/zio/pull/11864 only had the normal end.
 - **Interruption still works.** In an `uninterruptibleMask`, a test must interrupt the waiting part, or nothing fails
   when `restore` is missing (https://github.com/zio/zio/pull/11823#discussion_r5082649932).
 - **Each `uninterruptible`, and the order of steps around a failure.** Removing the `ZIO.uninterruptible` of
