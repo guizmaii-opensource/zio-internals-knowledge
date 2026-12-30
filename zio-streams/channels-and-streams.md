@@ -276,6 +276,11 @@ runs in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or 
 
 - **Interruption is slower.** The executor returns to the fiber only every 128 channel steps, about 32 chunks, when
   the rest of the stream runs no effect. Before, it did so for each chunk. A test that uses `tap` hides this.
+  With chunks of 4,096 elements, 131,072 are read after an interruption. `ZChannel.fromZIO(ZIO.suspendSucceed(Exit.unit))`
+  after a chunk returns to the fiber. With `Exit.unit` alone, one more chunk is read. `fromIterator` does it only for
+  chunks of more than 32 elements, because it costs throughput on small ones (khajavi,
+  https://github.com/zio/zio/pull/11726#discussion_r5099897537). To test it, count the elements read after
+  `fiber.tellInterrupt` is called from inside the iterator.
 - **A `VirtualMachineError` is no longer fatal.** `ChannelExecutor` catches every `Throwable`, so the stream dies with
   it. Code that runs in the fiber's own loop, such as the continuation of a `flatMap`, still ends the JVM.
   `ZChannel.unwrap(expression)` has this problem when `expression` itself calls user code. Write
