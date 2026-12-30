@@ -166,3 +166,10 @@ https://github.com/zio/zio/pull/11715#pullrequestreview-6546067651).
 Look at the raw iterations before reading the table. On https://github.com/zio/zio/pull/11806, one run had iterations
 that fell from 19,000 to 3,897 ops/s, and the table showed -8.6% "(within noise)". Measure again: don't drop the run,
 and don't conclude from it either.
+
+## Comparing with a competing implementation (2026-12-30, https://github.com/zio/zio/pull/12031)
+
+- Run all the benchmarks of the PR that made the current version, not only the ones of the new PR (Jules). For
+  `Semaphore`, that includes many fibers that compete for few permits: the author hadn't measured it.
+- Also measure the case where nobody waits. With 4 fibers and 8 permits, the new `Semaphore` was 20% slower on 2.13,
+  while most other cases were faster. Padding the counter changed nothing, so it isn't false sharing.

@@ -233,3 +233,12 @@ what users can observe:
 
 cats-effect, Kyo and Ox also start one fiber or fork per side. Kotlin's `withTimeout` runs in place, because its
 cancellation belongs to a scope. The option was raised in https://github.com/zio/zio/issues/7628, and never built.
+
+## A defect that throws again (2026-12-30, https://github.com/zio/zio/pull/11277)
+
+Building the failure for a defect can throw too, for example when the class loader that loaded ZIO is closed. The run
+loop then started again with a new failure, forever. Now, if it throws again before any stack frame was popped,
+`endAbruptly` ends the fiber: the finalizers left are skipped, and every observer is notified, even if one throws.
+
+To reproduce the real case, load ZIO and a `Runtime.unsafe.fromLayer` in a `URLClassLoader`, close it, then call
+`System.exit(0)`. Try it on 2.13 and 3: other classes are missing on each. Run the last release too, to see it hang.

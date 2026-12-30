@@ -31,6 +31,7 @@ be checked and, if it turns out wrong, corrected.
 - [Scopes and resources](zio-core/scopes.md): `Cached`, `ScopedRef`, which `Scope` an effect gets, closing order.
 - [Queues, hubs and concurrency](zio-core/concurrency.md): races found in `Hub`, flaky timing tests.
 - [`Schedule`](zio-core/schedule.md).
+- [Layer macros](zio-core/layer-macros.md): shared sub-graphs, compile time, when to use `++`.
 - [`Cause`](zio-core/cause.md): first-leaf searches, matching `Empty`, stacks, and what #11740's review found.
 - [Inlining and bytecode size](zio-core/inlining-and-bytecode-size.md): the 325-byte budget, what makes Scala 3
   matches bigger, and how to measure it.

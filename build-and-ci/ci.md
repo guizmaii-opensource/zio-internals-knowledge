@@ -114,3 +114,8 @@ rejects `assertTrue(list.forall(identity))` with a type mismatch. Compute the bo
 `!~/.m2/repository/**/*.lastUpdated` in `path` has no effect when `~/.m2/repository` is listed too: the action matches
 only the directory, then `tar` archives all of it. Delete the files in a step after the tests: the cache is saved after
 all the steps. khajavi found it by running the code of the action.
+
+## `ci` fails although no job failed (2026-12-30)
+
+A push can start the CI workflow twice. GitHub cancels the first run, and its `ci` job then fails. Look at the other
+run of the same commit: `gh run list --commit <full sha> --workflow CI`.

@@ -137,6 +137,9 @@ ctrl-c it prints no summary, so the println is how the interrupted tests get rep
 
 Idle PRs get closed "to clean up the queue": answer reviews promptly (#9482, #9791).
 
+When the work of a PR was merged through another one, thank the author, link the merged PR and close it (Jules,
+2026-12-30).
+
 ## Watch CI on every PR you open
 
 A red check is either yours to fix or a known flake to re-run; tell which before doing either (see
@@ -207,6 +210,10 @@ the name of a renamed benchmark parameter as a string: #11718 missed one in `Rou
   passed for https://github.com/zio/zio/pull/10618, while one class in a module stopped all its other tests.
 - When two PRs fix the same issue, compare them on the same probe, say which one wins and why, and tell the author of
   the other one which of their ideas is kept.
+
+- When an approved PR gets a conflict, a maintainer can solve it on the author's branch. Tell the author first what will
+  be pushed, use a merge commit so that their commits stay as they are, and check the PR's labels: `blocked` means that
+  something else has to be merged first (https://github.com/zio/zio/pull/11189, 2026-12-30).
 
 ## Stacked PRs from a fork (2026-12-27)
 
