@@ -178,9 +178,9 @@ and don't conclude from it either.
   small timing changes move the result both ways. Don't decide on such a case alone: add one effect per call, and work
   inside the permit.
 
-For anything that hands out permits, measure these cases before drawing a conclusion (Jules, 2026-12-30): few permits for
-many fibers, thousands of waiting fibers, and as many permits as fibers with many of both. Then report every measured
-case, also the ones that show nothing.
+For anything that hands out permits, measure these cases before drawing a conclusion (Jules, 2026-12-30): few permits
+for many fibers, thousands of waiting fibers, and as many permits as fibers with many of both. Then report every
+measured case, also the ones that show nothing.
 
 ## Before and after queueing a benchmark (2026-12-31)
 
