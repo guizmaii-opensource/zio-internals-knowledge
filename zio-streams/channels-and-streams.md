@@ -212,6 +212,10 @@ them at its next element. An effect of the upstream could run before that, so ne
 before closing the previous one, and waited forever with a single permit
 (https://github.com/zio/zio/issues/11976, fixed in https://github.com/zio/zio/pull/11977).
 
+The merge of #11977 made a statement in the description of https://github.com/zio/zio/pull/11808 wrong, which khajavi
+found (2026-12-31). After a merge that changes the closing order, run the examples of the open PRs again. Try each
+example with and without a `map` before the `flatMap`: only the version with `map` closed its resource later.
+
 **This is only true within one fiber.** The first version of that PR missed it, and its review found the bugs.
 
 - The outer channel may still hold the finalizers of its own last child: run those first. If one dies, the outer channel

@@ -325,3 +325,10 @@ https://github.com/zio/zio/pull/11726. Each line is a broken version that passed
   two elements of its own that meet the condition. `1, 2, 3, 10` left it one (https://github.com/zio/zio/pull/11733).
 - **A changed expected result can drop coverage.** Check which broken versions the old one caught.
 - **The rare branch evaluates its by-name parameter.** "Once per run" was tested only without the timeout firing.
+
+## Labels (2026-12-31, https://github.com/zio/zio/pull/12065)
+
+Labels decide the section of the release notes. When you open a PR, add exactly one main type: `bug`, `enhancement`,
+`performance`, `documentation`, or `maintenance` (tests, benchmarks, refactoring, build, CI). A workflow adds the
+`module: ...` and `benchmarks` labels. A PR that breaks source or binary compatibility also gets `needs: decision`. When
+the content of a PR changes, check that its type is still right.
