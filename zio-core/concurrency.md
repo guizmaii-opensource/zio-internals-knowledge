@@ -242,8 +242,8 @@ cancellation belongs to a scope. The option was raised in https://github.com/zio
 
 Starting the left side on the thread that the caller leaves (`resumeAndYield`, as `timeout` does) was measured on
 2026-12-30 and dropped: `never` against a ready effect got 8% to 10% slower on Scala 2.13, both sides ready was within
-noise, and allocation didn't change. `race` has two sides to start, so another thread has to wake up anyway. The code is
-in the local branch `perf/race-hand-over`.
+noise, and allocation didn't change. A likely reason, not verified: `race` has two sides to start, so another thread
+has to wake up anyway. The code is in the local branch `perf/race-hand-over`.
 
 ## A defect that throws again (2026-12-30, https://github.com/zio/zio/pull/11277)
 
