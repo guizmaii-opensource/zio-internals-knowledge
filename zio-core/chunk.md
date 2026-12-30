@@ -137,6 +137,9 @@ This is a known and documented limit, not a new bug: on the JVM, `:+`, `+:`, `up
 exception. So a `catch` of `ClassCastException` around such a copy doesn't see it: compare the class tags before the
 copy (https://github.com/zio/zio/pull/11822#discussion_r5082551230).
 
+Going straight to an array of references when the class tags differ is slow: flattening arrays of primitives together
+with boxed chunks took 2.8 times as long and twice the memory (https://github.com/zio/zio/pull/11989, 2026-12-31).
+
 A copy into an array of the wrong class throws `ClassCastException` for a primitive array, and `ArrayStoreException` for
 an array of references such as `Array[String]`. A fallback has to catch both.
 

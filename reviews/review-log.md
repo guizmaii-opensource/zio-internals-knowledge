@@ -143,6 +143,9 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11977, khajavi | The gap listed for `++` also happens inside one chunk; a test passed without the line it was written for |
 | https://github.com/zio/zio/pull/11864, khajavi | All new tests let the stream finish: none for an early stop or an interruption |
 | https://github.com/zio/zio/pull/12044, four separate reviews | Each version closed a resource that was still in use, hung, or was slow when deeply nested: see [streams](../zio-streams/channels-and-streams.md) |
+| https://github.com/zio/zio/pull/12052, separate review | No problem in the fix; three other ways to the same hang, now listed in the description |
+| https://github.com/zio/zio/pull/11989, separate review | The benchmark didn't measure the case it was named after, and hid a big slowdown |
+| https://github.com/zio/zio/pull/11726, khajavi | Interruption waited for 32 chunks of 4,096 elements; a test fixed a known bug in place |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the
