@@ -243,6 +243,28 @@ before closing the previous one, and waited forever with a single permit
 - https://github.com/zio/zio/pull/10343 and https://github.com/zio/zio/pull/10760 changed this code and were reverted.
   Kyri asked for the hand-over to be redone "in a proper way" (https://github.com/zio/zio/pull/10855).
 
+### Closing downstream earlier than that closes resources too early (2026-12-30)
+
+https://github.com/zio/zio/pull/12044 tries to fix the order in the cases that are left: inside one chunk, and at the end
+of the left side of a `++`. There, the channels downstream close their last substreams before the upstream goes on. Four
+versions, four separate reviews, and each review found a new problem:
+
+- **"The upstream goes on" doesn't mean that the last element was used.** A `rechunk`, a `mapZIOPar` or a sink can still
+  hold it. `source.flatMap(resource).rechunk(2).mapZIO(use)` works on `series/2.x`, and closes the resource before `use`
+  with the PR, when `source` is a `flatMap` followed by a `catchAllCause`.
+- **No executor downstream doesn't mean no other fiber.** `Downstream` only knows the enclosing `flatMap`s. A `mapZIOPar`
+  at the end of the stream isn't seen.
+- **Going through all the channels downstream at each level** is quadratic for deeply nested channels: 40 s instead of
+  0.6 s for "concatMap is stack safe". Try it with a `mapZIOPar` after the nested channels too.
+- **Handing finalizers over to the other fiber** when a channel goes on can hang: the left side of a `++` keeps a permit
+  that the right side needs.
+
+`series/2.x` also closes a resource early when the upstream runs an effect while a `rechunk` holds the element. Nine such
+streams give the same result on 2.1.28 and on `series/2.x`.
+
+**Before changing when finalizers run, test one resource followed by a `rechunk`, and by a `mapZIOPar` that ends the
+stream.** Check that each new test fails on the version it's meant to catch: two of the tests written here passed on it.
+
 A difference between random programs and a model is worth explaining one by one, even when the old code has it too: this
 bug showed up as 3 programs out of 22,699.
 
