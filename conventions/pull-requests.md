@@ -189,7 +189,7 @@ second run confirmed it.
 | Version | What goes in it | List |
 |---|---|---|
 | 2.2.0 (planned as 2.1.29) | No source or binary break | https://github.com/zio/zio/issues/11953 |
-| 2.2.1 | Only bugs that users report in 2.2.0 | https://github.com/zio/zio/issues/11967 |
+| 2.2.1, if needed | Only bugs that users report in 2.2.0 | No ticket until then |
 | 2.3.0 | Scala 3.9, source breaks, larger behaviour changes, and all other new work | https://github.com/zio/zio/issues/11876 |
 | 3.0.0, no date | Binary breaks | https://github.com/zio/zio/issues/12046 |
 
