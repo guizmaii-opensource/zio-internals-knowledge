@@ -190,3 +190,9 @@ measured case, also the ones that show nothing.
   from the others means that the warm-up is too short.
 - Don't start the benchmark of a change before its separate review is done. Three benchmarks of
   https://github.com/zio/zio/pull/12044 had to be stopped, since each review found a bug in the version they measured.
+
+## Check that the benchmark's data is the case you name (2026-12-31, #11989)
+
+`flattenMixedChunks` was meant to start with a chunk of primitives, but its first element had the other class tag. So
+the base took the same path as the PR, and the published numbers were about something else. For a benchmark on "A then
+B", check the first element, and check in a test or a log that the base and the PR give the different results you expect.
