@@ -177,3 +177,16 @@ and don't conclude from it either.
   clear. On an M2 Pro, the author measured the same case 22% faster: on Apple silicon most CAS attempts fail there, so
   small timing changes move the result both ways. Don't decide on such a case alone: add one effect per call, and work
   inside the permit.
+
+For anything that hands out permits, measure these cases before drawing a conclusion (Jules, 2026-12-30): few permits for
+many fibers, thousands of waiting fibers, and as many permits as fibers with many of both. Then report every measured
+case, also the ones that show nothing.
+
+## Before and after queueing a benchmark (2026-12-31)
+
+- List what the regex matches (`-l`) before queueing: a regex that matches nothing, or one class too many, costs a whole
+  night.
+- Look at the single iterations, not only at the average. Compare runs that are warmed up: a first iteration that is far
+  from the others means that the warm-up is too short.
+- Don't start the benchmark of a change before its separate review is done. Three benchmarks of
+  https://github.com/zio/zio/pull/12044 had to be stopped, since each review found a bug in the version they measured.

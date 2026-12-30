@@ -142,6 +142,7 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11785, khajavi | `takeWhile` past the end of a chunk isn't caught by its result, only by recording the elements that the predicate sees |
 | https://github.com/zio/zio/pull/11977, khajavi | The gap listed for `++` also happens inside one chunk; a test passed without the line it was written for |
 | https://github.com/zio/zio/pull/11864, khajavi | All new tests let the stream finish: none for an early stop or an interruption |
+| https://github.com/zio/zio/pull/12044, four separate reviews | Each version closed a resource that was still in use, hung, or was slow when deeply nested: see [streams](../zio-streams/channels-and-streams.md) |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the
