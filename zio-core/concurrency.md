@@ -73,7 +73,10 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
 - **`submitAndYield` is only safe on a thread that goes back to the scheduler.** It wakes no other worker, and no other
   worker can take the task. A fiber started with `unsafe.runOrFork` first runs on the caller's thread, which may block
   right after: the task then waits forever. `getRunningExecutor()` is empty exactly during that time, so use
-  `startConcurrently` there. `ZIO.yieldNow` still has this problem (https://github.com/zio/zio/pull/11869).
+  `startConcurrently` there (https://github.com/zio/zio/pull/11869). `ZIO.yieldNow` has the same problem, fixed in
+  https://github.com/zio/zio/pull/12052. Three cases still hang (2026-12-31): interrupting a fiber whose finalizer
+  yields, moving to a second `ZScheduler`, and yielding after an executor that runs its tasks on the calling thread.
+- **A test that blocks a scheduler thread** needs another free one. Run the tests of such a spec one after the other.
 - **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
 - A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.
