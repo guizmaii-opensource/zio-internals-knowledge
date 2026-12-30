@@ -139,6 +139,8 @@ copy (https://github.com/zio/zio/pull/11822#discussion_r5082551230).
 
 Going straight to an array of references when the class tags differ is slow: flattening arrays of primitives together
 with boxed chunks took 2.8 times as long and twice the memory (https://github.com/zio/zio/pull/11989, 2026-12-31).
+Keeping the array of primitives unless a boxed chunk holds a `null` costs one scan of each boxed chunk instead: 27% to
+37% longer, and the same memory. On Scala.js a wrong element doesn't throw, so there the class tag must be widened.
 
 A copy into an array of the wrong class throws `ClassCastException` for a primitive array, and `ArrayStoreException` for
 an array of references such as `Array[String]`. A fallback has to catch both.
