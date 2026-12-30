@@ -82,9 +82,11 @@ Source: zio/zio#11770 (2026-12-14).
 
 ## Descriptions
 
-- **Start with a short "Problem and solution" section** (`AGENTS.md` of zio/zio, https://github.com/zio/zio/pull/11971,
-  2026-12-30): plain English, for a reader who has not seen the code, with a small snippet if it helps. The details come
-  after it. "Problem" and "Fix" sections in plain words do the same. Tables of commits and internals don't.
+- **Four sections at least: Problem, Solution, Testing, User-visible changes** (template of zio/zio,
+  https://github.com/zio/zio/pull/12057, 2026-12-30). Plain English, for a reader who has not seen the code. For a bug,
+  the cause goes under Problem. "User-visible changes" covers behaviour, source and binary compatibility and what users
+  must do, or says "None". Add others when they help (Benchmark, Not fixed here). `gh pr create --body-file` doesn't
+  apply the template. PRs opened before it keep their sections.
 - Say what changed, why, and how it was verified. Back every performance claim with a benchmark table: base branch
   versus PR, same machine, same settings, with error bars. Write "(within noise)" after a change when its two rounds
   disagree on the direction or its ± ranges overlap; no other marker (no `*`). Report slowdowns instead of leaving
