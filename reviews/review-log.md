@@ -146,6 +146,8 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/12052, separate review | No problem in the fix; three other ways to the same hang, now listed in the description |
 | https://github.com/zio/zio/pull/11989, separate review | The benchmark didn't measure the case it was named after, and hid a big slowdown |
 | https://github.com/zio/zio/pull/11726, khajavi | Interruption waited for 32 chunks of 4,096 elements; a test fixed a known bug in place |
+| https://github.com/zio/zio/pull/11734, khajavi | No test for `foldLeftZIO` when exits and effects alternate |
+| https://github.com/zio/zio/pull/12050, our review | A waiter resumed before it suspended could go on without a permit; no test in an uninterruptible region |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the

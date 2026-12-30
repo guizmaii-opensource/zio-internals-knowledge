@@ -177,6 +177,8 @@ and don't conclude from it either.
   clear. On an M2 Pro, the author measured the same case 22% faster: on Apple silicon most CAS attempts fail there, so
   small timing changes move the result both ways. Don't decide on such a case alone: add one effect per call, and work
   inside the permit.
+- Measure with as many permits as fibers too, not only with few permits (Jules). With 64 fibers and 64 or 1,000 permits,
+  the new `Semaphore` was 3% to 6% slower. Most rows were within noise, but they all went the same way.
 
 For anything that hands out permits, measure these cases before drawing a conclusion (Jules, 2026-12-30): few permits
 for many fibers, thousands of waiting fibers, and as many permits as fibers with many of both. Then report every

@@ -38,6 +38,10 @@ keep a margin under 325: a later edit of a few lines can push it over and lose t
   that took the `isInterruptedOnly` loop from 335 to 286 bytes on Scala 3 (316 on 2.13), and made it 1.1x to 3.4x
   faster on Scala 3 with no loss on 2.13. Jules reported it on 2026-12-29:
   https://github.com/scala/scala3/issues/27949.
+  https://github.com/scala/scala3/pull/27965 (open on 2026-12-31) removes the call when the scrutinee was cast by a type
+  test: a loop over seven cases like those of `Cause` goes from 438 to 378 bytes. In the version of 2026-12-30, the
+  call stays when the scrutinee is a parameter or a `val` that already has the case class type. ZIO has to be compiled
+  with a version that has the fix to profit from it, so keep the type patterns in hot methods until then.
 - **Alternatives of nested patterns are expanded one by one.** `case Then(_: Fail[_] | _: Die, _) | Then(_, ...) | ...`
   repeats the `Then` test, the field read and the leaf tests for each alternative, and the later cases repeat them
   again: the loop grew to about 510 bytes on Scala 3 and 690 on 2.13.

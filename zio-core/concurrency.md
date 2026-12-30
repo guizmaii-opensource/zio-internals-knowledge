@@ -119,6 +119,18 @@ still did `getAndSet(Granted)` and called whatever was there: a release that had
   involved, before pushing. The test that found it: 3 waiters, a release that wakes them all, and the scope of the
   first one closed at the same moment, 2,000 times.
 
+## A fiber can be resumed before it suspends (2026-12-31, https://github.com/zio/zio/pull/12050)
+
+A waiter is in the queue before its fiber has suspended, so a permit can be granted, and the scope closed, in between.
+In the first version of that PR, the grant stored `Exit.unit` in the waiter, and closing the scope then gave the permit
+back but could no longer replace the stored effect. The fiber went on without a permit.
+
+- When the resumed effect is stored for later, the code that takes the permit back must also be able to change it.
+- To test it, run code at the moment when the fiber is about to suspend: a `Supervisor` whose `onEffect` waits for the
+  `ZIO.Async` effect, with `RuntimeFlag.OpSupervision` enabled.
+- Code that reads `RuntimeFlags.interruption` needs a test in an uninterruptible region: replacing it with `true` broke
+  no test of `Semaphore` or `Ref.Synchronized`.
+
 ## Missed wake-up in a sliding `Hub` (2026-12-27)
 
 In `unsafeCompletePollers`, a publisher that takes a poller out of the queue and then puts it back must also register

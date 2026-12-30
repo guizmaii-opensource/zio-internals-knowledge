@@ -249,8 +249,8 @@ example with and without a `map` before the `flatMap`: only the version with `ma
 
 ### Closing downstream earlier than that closes resources too early (2026-12-30)
 
-https://github.com/zio/zio/pull/12044 tries to fix the order in the cases that are left: inside one chunk, and at the
-end of the left side of a `++`. There, the channels downstream close their last substreams before the upstream goes
+https://github.com/zio/zio/pull/12044 (closed on 2026-12-31) tried to fix the order in the cases that are left: inside
+one chunk, and at the end of the left side of a `++`. https://github.com/zio/zio/issues/12072 lists them. In that PR, the channels downstream close their last substreams before the upstream goes
 on. Four versions, four separate reviews, and each review found a new problem:
 
 - **"The upstream goes on" doesn't mean that the last element was used.** A `rechunk`, a `mapZIOPar` or a sink can
