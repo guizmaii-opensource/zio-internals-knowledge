@@ -240,6 +240,11 @@ what users can observe:
 cats-effect, Kyo and Ox also start one fiber or fork per side. Kotlin's `withTimeout` runs in place, because its
 cancellation belongs to a scope. The option was raised in https://github.com/zio/zio/issues/7628, and never built.
 
+Starting the left side on the thread that the caller leaves (`resumeAndYield`, as `timeout` does) was measured on
+2026-12-30 and dropped: `never` against a ready effect got 8% to 10% slower on Scala 2.13, both sides ready was within
+noise, and allocation didn't change. `race` has two sides to start, so another thread has to wake up anyway. The code is
+in the local branch `perf/race-hand-over`.
+
 ## A defect that throws again (2026-12-30, https://github.com/zio/zio/pull/11277)
 
 Building the failure for a defect can throw too, for example when the class loader that loaded ZIO is closed. The run
