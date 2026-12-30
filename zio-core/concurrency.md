@@ -80,8 +80,8 @@ scaladoc promises `None` "if the timeout elapses before the effect has produced 
 
 - Jules: ZIO should be exact and deterministic. "Less often than today" is not an acceptable way to describe a change:
   ask why there are odds at all, instead of preserving them.
-- The rule proposed for 2.2: behave as if the effect were interrupted before its first step. It breaks code that relies
-  on the effect starting, so it doesn't go on `series/2.x`.
+- The rule proposed for 2.3.0: behave as if the effect were interrupted before its first step. It breaks code that
+  relies on the effect starting, so it doesn't go on `series/2.x`.
 - Ignoring the timeout is not an option: a computed `deadline - now` that reaches zero would then run without a limit.
 - In an uninterruptible region, "interrupted before its first step" is not the same as running the effect in place:
   `ZIO.never.interruptible` would then hang. Send the interruption to a new child fiber, then start it: a fiber handles

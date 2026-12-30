@@ -8,13 +8,13 @@
 - For a holder whose value changes, fork one scope at creation and a child of it for each value. A child forked directly
   from the enclosing scope at a refresh closes before the resources created after the holder, which may still use it.
 - Release-then-acquire suits exclusive resources (`ScopedRef`), acquire-then-release suits a cache that promises to keep
-  its previous value (`Cached`). After a failed `set`, `ScopedRef#get` dies in 2.2: it is a `UIO`, and the methods
+  its previous value (`Cached`). After a failed `set`, `ScopedRef#get` dies in 2.3.0: it is a `UIO`, and the methods
   generated for reloadable services may have no error type (https://github.com/zio/zio/issues/11559).
 
 ### On `series/2.x` (2026-12-29, https://github.com/zio/zio/pull/11955)
 
 - After a failed `set`, `get` keeps returning the old value. A value without resources, such as a reloaded
-  configuration, is still usable then, so dying there is a change for 2.2, not for a patch release. When merging
+  configuration, is still usable then, so dying there is a change for 2.3.0, not for a patch release. When merging
   `series/2.x` into the 2.2 branches, keep the 2.2 version of `ScopedRef`.
 - Store the new value inside the uninterruptible region. `Ref.Synchronized#modifyZIO` stored it after the region, so an
   interrupted `set` lost the new value and nothing released it.

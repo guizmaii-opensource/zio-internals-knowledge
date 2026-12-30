@@ -165,7 +165,7 @@ evening, each for a small optional remark.
 
 Read the whole review again right before the merge, and compare `lastEditedAt` (GraphQL, `reviews`) with what you read.
 khajavi edited the approval of https://github.com/zio/zio/pull/11956 four seconds before it was merged, to ask whether
-the change should wait for 2.2.0. `gh api …/reviews` doesn't show that a review was edited.
+the change should wait for 2.3.0. `gh api …/reviews` doesn't show that a review was edited.
 
 ## Title prefix (2026-12-25)
 
@@ -184,16 +184,24 @@ Never write "if I remember correctly" in a review, a PR or an answer (Jules). Op
 the sentence. The same goes for what a PR claims about a rerun: #11734 called a 13% slowdown "within noise" until a
 second run confirmed it.
 
-## Bigger breaking changes: the ZIO 2.2 list (2026-12-26)
+## Which version takes which change (2026-12-30)
 
-https://github.com/zio/zio/issues/11876 lists what needs a break. Each point has its own issue, titled `[2.2.0] ...`,
-and is linked from the list. Add new candidates there instead of dropping them because `series/2.x` can't take them.
+| Version | What goes in it | List |
+|---|---|---|
+| 2.2.0 (planned as 2.1.29) and 2.2.1 | No source or binary break | https://github.com/zio/zio/issues/11953, https://github.com/zio/zio/issues/11967 |
+| 2.3.0 | Scala 3.9, source breaks, larger behaviour changes | https://github.com/zio/zio/issues/11876 |
+| 3.0.0, no date | Binary breaks | https://github.com/zio/zio/issues/12046 |
+
+A minor version never breaks binary compatibility. Each point of the last two lists has its own issue, titled `[2.3.0]
+...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
+(https://github.com/zio/zio/pull/11934).
 
 ### Only what can't be merged in 2.1.x goes to `series/2.2.x` (2026-12-28)
 
-A 2.1.30 may come before 2.2 (Jules). A fix that changes behaviour but no public signature targets `series/2.x`, with a
-release note. Never ask a contributor to target `series/2.2.x` for such a fix: #11935, #11937 and #11005 were sent there
-by mistake. Before saying that a PR changes no signature, run MiMa: #11928 makes `Metric#tagged` abstract.
+(2.1.x is now 2.2.x, and the branch `series/2.2.x` holds the work for 2.3.0.) A fix that changes behaviour but no
+public signature targets `series/2.x`, with a release note. Never ask a contributor to target `series/2.2.x` for such
+a fix: #11935, #11937 and #11005 were sent there by mistake. Before saying that a PR changes no signature, run MiMa:
+#11928 makes `Metric#tagged` abstract.
 
 ## Run all the core tests after a refactoring, not only the tests of the class (2026-12-28)
 
