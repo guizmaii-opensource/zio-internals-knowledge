@@ -119,3 +119,8 @@ all the steps. khajavi found it by running the code of the action.
 
 A push can start the CI workflow twice. GitHub cancels the first run, and its `ci` job then fails. Look at the other
 run of the same commit: `gh run list --commit <full sha> --workflow CI`.
+
+## `license/cla` is missing on an old commit (2026-12-30)
+
+The merge stays blocked although everything else is green. Open
+`https://cla-assistant.io/check/zio/zio?pullRequest=<number>` to have the check run again; it takes about 15 seconds.

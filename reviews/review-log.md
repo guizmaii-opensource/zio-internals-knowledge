@@ -97,7 +97,10 @@ Lessons:
 |---|---|
 | https://github.com/zio/zio/pull/11306 (`mapZIOPar` parallelism) | Approved and merged; reads up to `n + bufferSize` ahead: release note |
 | https://github.com/zio/zio/pull/11616 (`ZPool` interruptions) | Approved and merged; tests for the second bug it fixed in https://github.com/zio/zio/pull/11951 |
-| https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Skipped window fixed too, then approved. Sent to `series/2.2.x` by mistake: it goes to `series/2.x` |
+| https://github.com/zio/zio/pull/11937 (`Intervals#union`) | Skipped window fixed too, then merged into `series/2.x`. The extra test went to https://github.com/zio/zio/pull/12048, because a push would have dismissed the approval |
+| https://github.com/zio/zio/pull/11189 (layer macros) | Conflicts solved for the author, then merged on 2026-12-30. Behaviour of `.fresh` changes: release note |
+| https://github.com/zio/zio/pull/11277 (defect without context) | Approved and merged on 2026-12-30 |
+| https://github.com/zio/zio/pull/12043 (stack trace of `mapBoth`) | Continues https://github.com/zio/zio/pull/11108; approved and merged on 2026-12-30 |
 
 Lesson: a fix that changes when existing code runs needs a release note, but still goes to `series/2.x` when it breaks
 no signature ([pull requests](../conventions/pull-requests.md)).

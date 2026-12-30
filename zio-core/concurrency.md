@@ -248,3 +248,11 @@ loop then started again with a new failure, forever. Now, if it throws again bef
 
 To reproduce the real case, load ZIO and a `Runtime.unsafe.fromLayer` in a `URLClassLoader`, close it, then call
 `System.exit(0)`. Try it on 2.13 and 3: other classes are missing on each. Run the last release too, to see it hang.
+
+## A `FoldZIO` continuation may return `null`, a `FlatMap` one may not (2026-12-30)
+
+While the run loop unwinds its stack, a continuation that returns `null` makes it go on to the next frame with the
+value or the cause that it already has. That saves an `Exit` and a turn of the loop
+(https://github.com/zio/zio/pull/12050). A `FlatMap` whose first effect is a `Sync` calls its continuation directly,
+and would run the `null` as the next effect. So use it only in a `FoldZIO`, with a comment and tests that fail if the
+run loop changes.

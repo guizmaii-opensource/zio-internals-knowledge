@@ -173,3 +173,7 @@ and don't conclude from it either.
   `Semaphore`, that includes many fibers that compete for few permits: the author hadn't measured it.
 - Also measure the case where nobody waits. With 4 fibers and 8 permits, the new `Semaphore` was 20% slower on 2.13,
   while most other cases were faster. Padding the counter changed nothing, so it isn't false sharing.
+- That slow case reuses one empty effect. With one effect per call, or with work inside the permit, no slowdown was
+  clear. On an M2 Pro, the author measured the same case 22% faster: on Apple silicon most CAS attempts fail there, so
+  small timing changes move the result both ways. Don't decide on such a case alone: add one effect per call, and work
+  inside the permit.
