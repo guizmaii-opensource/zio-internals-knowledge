@@ -28,6 +28,12 @@ few milliseconds of real time.
 (a promise, a finalizer, a registered sleep). Use generous timeouts for things that complete as soon as they can.
 Check a fix with `nonFlaky(1000)` or more, locally, and don't keep that in the committed test.
 
+`TestAspect.repeats(n)` alone doesn't repeat a test: it only sets the count that `nonFlaky` without a number uses. Look
+for `repeated: 3000` in the log. To check that a test always notices broken code, use `failing @@ nonFlaky(3000)`.
+
+A stream runs in its own fiber, so interrupting it from another one arrives late in some runs. To interrupt it at an
+exact point, let it interrupt itself (`interruptSelf` in `ZStreamSpec`): https://github.com/zio/zio/pull/12049.
+
 ## Before blaming the code, reproduce
 
 `OneShot` itself was fine. Read the failing assertion, find which party was late, and reproduce under load (for
