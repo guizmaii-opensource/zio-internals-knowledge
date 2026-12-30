@@ -188,15 +188,16 @@ second run confirmed it.
 
 | Version | What goes in it | List |
 |---|---|---|
-| 2.2.0 (planned as 2.1.29) and 2.2.1 | No source or binary break | https://github.com/zio/zio/issues/11953, https://github.com/zio/zio/issues/11967 |
-| 2.3.0 | Scala 3.9, source breaks, larger behaviour changes | https://github.com/zio/zio/issues/11876 |
+| 2.2.0 (planned as 2.1.29) | No source or binary break | https://github.com/zio/zio/issues/11953 |
+| 2.2.1 | Only bugs that users report in 2.2.0 | https://github.com/zio/zio/issues/11967 |
+| 2.3.0 | Scala 3.9, source breaks, larger behaviour changes, and all other new work | https://github.com/zio/zio/issues/11876 |
 | 3.0.0, no date | Binary breaks | https://github.com/zio/zio/issues/12046 |
 
 A minor version never breaks binary compatibility. Each point of the last two lists has its own issue, titled `[2.3.0]
 ...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
 (https://github.com/zio/zio/pull/11934).
 
-### Only what can't be merged in 2.2.x goes to `series/2.3.x` (2026-12-28)
+### Only what can't be merged on `series/2.x` goes to `series/2.3.x` (2026-12-28)
 
 A fix that changes behaviour but no public signature targets `series/2.x`, with a release note. Never ask a
 contributor to target `series/2.3.x` for such a fix: #11935, #11937 and #11005 were sent there by mistake. Before
