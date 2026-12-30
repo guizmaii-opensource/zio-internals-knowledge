@@ -196,12 +196,11 @@ A minor version never breaks binary compatibility. Each point of the last two li
 ...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
 (https://github.com/zio/zio/pull/11934).
 
-### Only what can't be merged in 2.1.x goes to `series/2.2.x` (2026-12-28)
+### Only what can't be merged in 2.2.x goes to `series/2.3.x` (2026-12-28)
 
-(2.1.x is now 2.2.x, and the branch `series/2.2.x` holds the work for 2.3.0.) A fix that changes behaviour but no
-public signature targets `series/2.x`, with a release note. Never ask a contributor to target `series/2.2.x` for such
-a fix: #11935, #11937 and #11005 were sent there by mistake. Before saying that a PR changes no signature, run MiMa:
-#11928 makes `Metric#tagged` abstract.
+A fix that changes behaviour but no public signature targets `series/2.x`, with a release note. Never ask a
+contributor to target `series/2.3.x` for such a fix: #11935, #11937 and #11005 were sent there by mistake. Before
+saying that a PR changes no signature, run MiMa: #11928 makes `Metric#tagged` abstract.
 
 ## Run all the core tests after a refactoring, not only the tests of the class (2026-12-28)
 
