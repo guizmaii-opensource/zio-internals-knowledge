@@ -148,6 +148,12 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 | https://github.com/zio/zio/pull/11726, khajavi | Interruption waited for 32 chunks of 4,096 elements; a test fixed a known bug in place |
 | https://github.com/zio/zio/pull/11734, khajavi | No test for `foldLeftZIO` when exits and effects alternate |
 | https://github.com/zio/zio/pull/12050, our review | A waiter resumed before it suspended could go on without a permit; no test in an uninterruptible region |
+| https://github.com/zio/zio/pull/11907, separate review | A zero timeout that forks, or ends the forked fibers early, passed all the tests |
+| https://github.com/zio/zio/pull/11909, separate review | CI no longer compiled the JS and Native tests on Scala 3; a change of `DeriveGen` missing from the description |
+| https://github.com/zio/zio/pull/11910, separate review | The rule wasn't documented on the `timeout` operators that inherit it |
+| https://github.com/zio/zio/pull/11912, separate review | A nested race, and who interrupts the losers, had no test; one sentence of the description was wrong |
+| https://github.com/zio/zio/pull/11927, separate review | The default discriminator of a `switch` counted as data |
+| https://github.com/zio/zio/pull/11928, separate review | Joining a fiber brought two values for one key back |
 
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the

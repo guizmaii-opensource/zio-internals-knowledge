@@ -115,3 +115,13 @@ finalizer passed on broken code because of this (https://github.com/zio/zio/pull
 
 khajavi ran a race test of https://github.com/zio/zio/pull/11943 four times on the old code: it passed twice. Run it at
 least 8 times there, and raise the repetitions until it fails each time.
+
+## A method call on `null` can't be a test on Scala.js (2026-12-31, https://github.com/zio/zio/pull/10844)
+
+On Scala.js in development mode, `string.length` on `null` throws an `UndefinedBehaviorError`, which is fatal: no
+assertion catches it, and the whole test process stops with `RunTerminatedException` and no failed test. We had
+suggested such a test in a review after running it on the JVM only. In `shared`, use a normal exception, such as
+`"a".toInt`, and run a suggested test on Scala.js before posting it.
+
+A suggested test must also fail on the old code. `assertTrue(option.isEmpty) || assertTrue(option.get == 1)` didn't,
+probably because `assertTrue` handles `option.get` itself (not verified).

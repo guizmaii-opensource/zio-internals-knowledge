@@ -276,3 +276,17 @@ value or the cause that it already has. That saves an `Exit` and a turn of the l
 (https://github.com/zio/zio/pull/12050). A `FlatMap` whose first effect is a `Sync` calls its continuation directly,
 and would run the `null` as the next effect. So use it only in a `FoldZIO`, with a comment and tests that fail if the
 run loop changes.
+
+## `raceAll`: what an interrupted caller waits for (2026-12-31, https://github.com/zio/zio/pull/11912)
+
+Before there is a winner, the canceler of `raceAll` waits for the finalizers of every raced effect. Only sending the
+signal would avoid a hang when one of them waits for a finalizer of the caller, but then a race that loses another race
+returns before its own losers are finalized. The wait stays. Once there is a winner, the caller stops waiting.
+
+Test a race that loses another race: it's the case that catches a canceler that doesn't wait.
+
+## Joined fibers merge the set of tags (2026-12-31, https://github.com/zio/zio/pull/11928)
+
+`FiberRef.currentTags` is a set, so joining a fiber adds its labels to those of the parent. A rule such as "one value
+per key" must also hold in the patch of the `FiberRef`, not only in `ZIO.tagged`. Test it with a joined fiber and with
+two parallel ones.

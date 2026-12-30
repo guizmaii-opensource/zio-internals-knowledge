@@ -38,3 +38,13 @@ can lose the line of that `map`. A test that needs the line must keep a real ste
 
 It's more than 300 commits behind `series/2.x`, so tests that were fixed there still fail on it now and then, such as
 `TestClockSpecJVM` (https://github.com/zio/zio/pull/11724). Check that before looking for a cause in a stacked PR.
+
+## `Array.ofDim` with an explicit `ClassTag` (2026-12-31)
+
+Scala 3.9 rejects `Array.ofDim[B](len)(tag)` with "No ClassTag available". Write `tag.newArray(len)`: it compiles on all
+versions and needs no helper method.
+
+## CI must compile the tests of every platform on Scala 3 (2026-12-31, https://github.com/zio/zio/pull/11909)
+
+The Scala.js and Native test jobs run on 2.13 only. The `root3/Test/compile` of the `publishLocal` job is the only step
+that compiles those tests on Scala 3, so don't shorten it to `root3/compile`.
