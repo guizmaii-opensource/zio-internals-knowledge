@@ -16,6 +16,7 @@ be checked and, if it turns out wrong, corrected.
   aliases.
 - [Pull requests and git](conventions/pull-requests.md): one concern per PR, drafts first, additive commits, PR
   descriptions.
+- [Release notes and announcements](conventions/release-notes.md): steps, style and a template to fill in.
 - [Benchmarks](conventions/benchmarks.md): JMH methodology, forks, noise, and benchmarks that measure the wrong
   thing.
 
