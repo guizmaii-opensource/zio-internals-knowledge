@@ -37,3 +37,9 @@ side that is behind from the end of its window, so it can skip the only overlap,
 - fixing `union` alone makes both orders search forever. A fix that is right can expose another bug: run the cases
   the author lists, before and after;
 - run such a test with `Live.live(effect.disconnect.timeout(3.seconds))`, or it hangs.
+
+## Optimise the combinators of pure functions only (2026-12-31, https://github.com/zio/zio/pull/11771)
+
+`map`, `check`, `modifyDelay` and `collectWhile` carry nearly all the gain. Changing the effectful ones too
+(`foldZIO`, `checkZIO`, `&&`) wasn't measurable, and needed a second helper and more tests. `Schedule.Interval` has no
+`equals`: compare its `start` and `end` in tests.

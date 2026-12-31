@@ -182,3 +182,14 @@ of 4,096 integers from slices of 10 with `builder ++= slice` took 251 µs with `
 - Only the generic `ChunkBuilder.make` adds a chunk through its iterator. `ChunkBuilder.Long` copies the array.
 - A benchmark that iterates over one class of array hides most of this cost. Mix several classes of chunks, and go
   through a `ChunkBuilder`, to see it.
+
+## Copying a part of a chunk, and long ranges (2026-12-31)
+
+- `chunk.toArray(srcPos, dest, destPos, length)` copies any part of any kind of chunk right since
+  https://github.com/zio/zio/pull/11785. Use it instead of a match on the array classes
+  (https://github.com/zio/zio/pull/11805).
+- To read characters or bytes one by one, `chunk.char(i)` and `chunk.byte(i)` don't box on an array chunk. Copying the
+  chunk with `toArray` first tripled the allocation of `hexDecode` (https://github.com/zio/zio/pull/11748).
+- A `NumericRange` with more than `Int.MaxValue` elements can't be iterated at all, since its iterator reads `length`.
+  An ordinary `Range` such as `0 to Int.MaxValue` can, but its `length` throws: no `sizeHint` for it
+  (https://github.com/zio/zio/pull/11819).

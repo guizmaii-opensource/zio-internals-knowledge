@@ -198,3 +198,18 @@ measured case, also the ones that show nothing.
 `flattenMixedChunks` was meant to start with a chunk of primitives, but its first element had the other class tag. So
 the base took the same path as the PR, and the published numbers were about something else. For a benchmark on "A then
 B", check the first element, and check in a test or a log that the base and the PR give the different results you expect.
+
+## A gain must show in what a user runs (2026-12-31)
+
+https://github.com/zio/zio/pull/11745 made `TestRandom.nextInt` 50% faster, but `Gen.listOfN(1000)(Gen.int)` didn't
+change. Jules agreed to close it: 4 to 5 ns per value weren't worth the same edit in 15 methods. Measure a case that a
+user sees next to the small one, before writing the rest of the PR.
+
+## A base that changes from one JVM to the next (2026-12-31, https://github.com/zio/zio/pull/11748)
+
+`utf16Encode` on `series/2.x` ran at about 1,250 to 1,890 runs/s, depending on the JVM process. Look at each fork: a
+wide ± can be two speeds, not noise. Running both sides with `-XX:CompileCommand=dontinline,<class>::<method>` on the
+JDK loop turned a loss of about 10% into a gain of 8%. This suggests that the difference is in the inlining, and
+doesn't prove it.
+
+Never let a short measurement run next to a build.

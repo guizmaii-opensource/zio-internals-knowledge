@@ -198,7 +198,8 @@ second run confirmed it.
 ZIO follows semantic versioning from 2.2.0 on (John, 2026-12-30), applied to binary compatibility: a minor version never
 breaks it, but can break source or change behaviour in a few places (Jules, 2026-12-31).
 
-Each point of the last two lists has its own issue, titled `[2.3.0] ...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
+Each point of the last two lists has its own issue, titled `[2.3.0] ...` or `[3.0.0] ...`. MiMa doesn't see
+every break: a by-name `Int` that becomes a `Long` keeps its signature
 (https://github.com/zio/zio/pull/11934).
 
 ### Only what can't be merged on `series/2.x` goes to `series/2.3.x` (2026-12-28)
@@ -206,6 +207,13 @@ Each point of the last two lists has its own issue, titled `[2.3.0] ...` or `[3.
 A fix that changes behaviour but no public signature targets `series/2.x`, with a release note. Never ask a
 contributor to target `series/2.3.x` for such a fix: #11935, #11937 and #11005 were sent there by mistake. Before
 saying that a PR changes no signature, run MiMa: #11928 makes `Metric#tagged` abstract.
+
+### Branches after 2.2.0 (2026-12-31)
+
+- `series/2.2.x`, created from the tag of 2.2.0: only fixes for bugs reported in 2.2.0. We copy each one to
+  `series/2.x` ourselves.
+- `series/2.x`: everything that is compatible, for 2.3.0.
+- `series/2.3.x`: what `series/2.x` can't take. It is protected, so `series/2.x` is merged into it through a PR.
 
 ## Run all the core tests after a refactoring, not only the tests of the class (2026-12-28)
 
@@ -331,6 +339,24 @@ https://github.com/zio/zio/pull/11726. Each line is a broken version that passed
 - **Work that a passing case must not do.** To see that a diff isn't computed, use a value on which computing it throws.
   Counting the calls to `equals` doesn't show it (https://github.com/zio/zio/pull/11744).
 - **The rare branch evaluates its by-name parameter.** "Once per run" was tested only without the timeout firing.
+
+### Tests that depend on timing (2026-12-31)
+
+- **Two fibers that race for a lock.** Starting 200 fibers at once didn't show that a check under a lock was missing.
+  Let the test hold the lock, start each fiber and wait until `status` says that it is suspended, then release the lock.
+  The fibers get it in the order in which they came, so a third one between them can read the state
+  (https://github.com/zio/zio/pull/11798).
+- **Interrupting a loop.** Signal from inside the loop. Otherwise the interruption can arrive before the loop starts,
+  and the test passes on a loop that never yields (https://github.com/zio/zio/pull/11825).
+- **`assertTrue` on Scala 2** gets `1 == 3` as `false`, because the compiler computes comparisons of literals first.
+
+### Which line of a condition a test reaches (2026-12-31)
+
+- Two conditions can give the same result for the input of a test. An interval without an end keeps it when its start
+  moves later, even without the special case, because the date overflows. It needs a start that moves earlier
+  (https://github.com/zio/zio/pull/11771).
+- A check of bounds only shows when the range spans two chunks, or comes after the end of the stream: on a single
+  array, `System.arraycopy` throws anyway (https://github.com/zio/zio/pull/11805).
 
 ## Labels (2026-12-31, https://github.com/zio/zio/pull/12065)
 

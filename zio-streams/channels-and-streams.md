@@ -327,3 +327,10 @@ for space in the queue when the scope closes, and the finalizer that shuts the q
   thread, for a fiber that another scheduler thread had to start. With 4 CPUs all threads waited, and CI hung for 60
   minutes. A Mac with more cores hides it: run such a spec once with `-XX:ActiveProcessorCount=4` in
   `Test / javaOptions`.
+
+## Work done in the loop of a channel delays an interruption (2026-12-31)
+
+An effect per chunk gives the run loop a place to notice an interruption. When the work moves into the channel itself,
+as in https://github.com/zio/zio/pull/11748, up to 12 more chunks were read after it. `map` already behaves like this,
+with up to 10. The same goes for the elements of one chunk in `collectZIO` (https://github.com/zio/zio/pull/11815).
+Write it in the description as a release note.
