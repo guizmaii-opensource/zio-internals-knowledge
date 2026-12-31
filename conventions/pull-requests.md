@@ -196,8 +196,9 @@ second run confirmed it.
 | 3.0.0, no date | Binary breaks | https://github.com/zio/zio/issues/12046 |
 
 ZIO follows semantic versioning from 2.2.0 on (John, 2026-12-30), applied to binary compatibility: a minor version never
-breaks it, but can break source or change behaviour in a few places (Jules, 2026-12-31). Each point of the last two lists has its own issue, titled `[2.3.0]
-...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
+breaks it, but can break source or change behaviour in a few places (Jules, 2026-12-31).
+
+Each point of the last two lists has its own issue, titled `[2.3.0] ...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
 (https://github.com/zio/zio/pull/11934).
 
 ### Only what can't be merged on `series/2.x` goes to `series/2.3.x` (2026-12-28)

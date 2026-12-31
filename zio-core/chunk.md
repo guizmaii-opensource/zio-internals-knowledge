@@ -37,7 +37,8 @@ Decisions so far:
 - A fix that makes every array chunk operation respect `offset` exists (commit 907806f8e, branch
   `fix/chunk-array-offset`), but #11741 was closed instead: nobody builds these classes directly, and they should not
   be public.
-- #11770 makes the nine classes `private[zio]`, on top of the PR that moves ZIO to Scala 3.9.
+- #11770 made the nine classes `private[zio]`, on top of the PR that moves ZIO to Scala 3.9. Closed on 2026-12-31: once
+  the operations respect the offset, a smaller public API alone isn't worth the source break (sttp uses one of them).
 - 2026-12-17: the fix was reopened on its own as #11785 (branch `fix/array-chunk-offset` on the fork), alongside
   #11770: `private[zio]` still lets the zio-* libraries build these classes, and the fix lets short reads be
   wrapped as `CharArray(buf, 0, n)`. Its 16 offset tests fail on `series/2.x`.

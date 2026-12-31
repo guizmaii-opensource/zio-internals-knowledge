@@ -102,5 +102,5 @@ Tried on the way, all slower or over the budget (details in
 
 `filter` calls the predicate on each `Fail`, `Die` and `Interrupt`, and on a `Then`, `Both` or `Stackless` only when it
 kept what is inside. So a predicate such as "holds a trace of this fiber" is always true for a composite cause: it only
-has to look at the three leaves. Walking the composite again made `filter` quadratic on nested causes, 193 MB for a depth of
-4,000 instead of 0.9 MB (https://github.com/zio/zio/pull/11839).
+has to look at the three leaves. Walking the composite again made `filter` quadratic on nested causes: 193 MB for a
+depth of 4,000, instead of 0.9 MB (https://github.com/zio/zio/pull/11839).
