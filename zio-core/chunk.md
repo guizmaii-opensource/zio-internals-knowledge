@@ -15,7 +15,10 @@ through `Chunk.Slice`. ZIO builds one with another window in one place: `sliceIt
 typed as a `ChunkIterator` and read only through `hasNextAt` and `nextAt`, which use the window. Otherwise the window
 differs from the array only when someone builds the case class directly.
 
-On `series/2.x`, several `Arr` operations ignore `offset`. It is a bug, which the scaladoc of each class describes since
+**Fixed on `series/2.x` since 2026-12-30** (https://github.com/zio/zio/pull/11785, in 2.2.0): all the operations read
+only the window. The rest of this section is the history, and still holds for 2.1.28 and older.
+
+Up to 2.1.28, several `Arr` operations ignore `offset`. It is a bug, which the scaladoc of each class describes since
 #11520 (Milad Khajavi, `khajavi`, a zio/zio admin, 2026-11-27; part 5 of a 13-PR scaladoc series, merged without
 review). That scaladoc describes what the code did when the docs were written; it is not a decision to keep it (Jules,
 2026-12-17: "It's a documented bug"). Call fixing it a bug fix, and cite #11520 as where it is described. The
@@ -92,7 +95,9 @@ public in bytecode, so already compiled code keeps working.
 
 None of them depends on the operations that ignored the window, so #11785 changes nothing for them.
 
-## Walking an array chunk on `series/2.x` (2026-12-20)
+## Walking an array chunk up to 2.1.28 (2026-12-20)
+
+Fixed since https://github.com/zio/zio/pull/11785.
 
 - On `Arr`, `iterator`, `foreach` and `toArray` ignore the offset and length of a chunk that views part of an array
   until #11785 lands; `chunkIterator` (which `foldLeft` uses) reads them right. #11748's rewrite of the string
@@ -144,6 +149,18 @@ Keeping the array of primitives unless a boxed chunk holds a `null` costs one sc
 
 A copy into an array of the wrong class throws `ClassCastException` for a primitive array, and `ArrayStoreException` for
 an array of references such as `Array[String]`. A fallback has to catch both.
+
+`takeN` that waits for its elements was changed to start its result with `Chunk.single`, and `1` then `null` became
+`List(1, 0)`. `Chunk.single(1)` has the class tag `Int`, and `:+` keeps it. A result that starts from `Chunk.empty` has
+the tag of references, and keeps the `null` (https://github.com/zio/zio/pull/11865, closed on 2026-12-31).
+
+On Scala.js, every chunk is built with the class tag of references. A test that checks the type of an array needs
+`TestAspect.exceptJS`.
+
+## `Chunk` stays `Serializable` (2026-12-31)
+
+Libraries such as Spark serialize values with Java serialization, and a `Chunk` can be a field of such a value.
+The chunk made by `toPackedByte` wasn't serializable: https://github.com/zio/zio/pull/12073 fixes it.
 
 ## The `chunkIterator` of a `Vector` chunk can be read only once (2026-12-28)
 

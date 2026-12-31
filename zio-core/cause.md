@@ -97,3 +97,10 @@ Tried on the way, all slower or over the budget (details in
   faster on Scala 3's `isInterruptedOnly`, but 15% to 25% slower on mixed and left-nested causes on both versions,
   because the helpers test the node type a second time;
 - a `while` loop, a mutable stack, a `case head :: tail` pop: bigger, or allocating on every call.
+
+## What `Cause#filter` asks its predicate (2026-12-31)
+
+`filter` calls the predicate on each `Fail`, `Die` and `Interrupt`, and on a `Then`, `Both` or `Stackless` only when it
+kept what is inside. So a predicate such as "holds a trace of this fiber" is always true for a composite cause: it only
+has to look at the three leaves. Walking the composite again made `filter` quadratic on nested causes, 193 MB for a depth of
+4,000 instead of 0.9 MB (https://github.com/zio/zio/pull/11839).

@@ -195,7 +195,8 @@ second run confirmed it.
 | 2.3.0 | Scala 3.9, source breaks, larger behaviour changes, and all other new work | https://github.com/zio/zio/issues/11876 |
 | 3.0.0, no date | Binary breaks | https://github.com/zio/zio/issues/12046 |
 
-A minor version never breaks binary compatibility. Each point of the last two lists has its own issue, titled `[2.3.0]
+ZIO follows semantic versioning from 2.2.0 on (John, 2026-12-30), applied to binary compatibility: a minor version never
+breaks it, but can break source or change behaviour in a few places (Jules, 2026-12-31). Each point of the last two lists has its own issue, titled `[2.3.0]
 ...` or `[3.0.0] ...`. MiMa doesn't see every break: a by-name `Int` that becomes a `Long` keeps its signature
 (https://github.com/zio/zio/pull/11934).
 
@@ -324,6 +325,10 @@ https://github.com/zio/zio/pull/11726. Each line is a broken version that passed
 - **Two loops over one chunk.** When the first loop stops at a condition and a second one goes on, the second one needs
   two elements of its own that meet the condition. `1, 2, 3, 10` left it one (https://github.com/zio/zio/pull/11733).
 - **A changed expected result can drop coverage.** Check which broken versions the old one caught.
+- **A predicate that is true for the empty case.** `Cause.empty.isInterruptedOnly` is `true`, so the test passed when
+  the cleanup got an empty cause. Compare with the exact value (https://github.com/zio/zio/pull/11984).
+- **Work that a passing case must not do.** To see that a diff isn't computed, use a value on which computing it throws.
+  Counting the calls to `equals` doesn't show it (https://github.com/zio/zio/pull/11744).
 - **The rare branch evaluates its by-name parameter.** "Once per run" was tested only without the timeout firing.
 
 ## Labels (2026-12-31, https://github.com/zio/zio/pull/12065)
