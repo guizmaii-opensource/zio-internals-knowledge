@@ -297,3 +297,9 @@ accept both values, or make one side wait for the other (https://github.com/zio/
 `FiberRef.currentTags` is a set, so joining a fiber adds its labels to those of the parent. A rule such as "one value
 per key" must also hold in the patch of the `FiberRef`, not only in `ZIO.tagged`. Test it with a joined fiber and with
 two parallel ones.
+
+## A `Semaphore` request that can never succeed (2026-12-31, https://github.com/zio/zio/issues/11187)
+
+Only fibers that hold permits release them, so a semaphore never has more permits than it was made with. A request for
+more waits forever, and so do all the fibers behind it. In 2.3.0 it dies, like a negative number. Tests that made a
+semaphore with 0 permits to keep a fiber waiting have to hold its only permit instead.

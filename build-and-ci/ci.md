@@ -131,3 +131,16 @@ All the zio repositories share the same few machines. On the day of a release, s
 PRs waiting for hours. While one waits: push to drafts, cancel their runs with `gh run cancel <run>`, write the run
 ids down, and restart them after the merge with `gh run rerun <run> --failed`. Ask before cancelling the run of someone
 else.
+
+## A skipped job also skips the jobs that depend on it (2026-12-31, https://github.com/zio/zio/pull/12085)
+
+An `if` without a status function gets an implicit `success()`, which is false when any earlier job in the chain was
+skipped, not only a direct one. The `publish` job of 2.2.0 didn't run because of that. Write
+`if: ${{ !cancelled() && needs.ci.result == 'success' && … }}` for such a job, and check it before a release.
+
+## Updating ZIO in another repository (2026-12-31)
+
+- Format the changed `.sbt` files: "2.2.0" is shorter than "2.1.28", so scalafmt aligns the lines differently.
+- Compare a failure with the default branch first. The UUIDv7 test of zio-uuid failed with ZIO 2.2.0, but also before
+  it: a real bug of zio-uuid that is more frequent when generating an ID is faster.
+- Set `user.email` in each new clone. A clone outside the workspace gets the global address of the machine.

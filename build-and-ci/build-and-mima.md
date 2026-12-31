@@ -23,6 +23,15 @@ MiMa checks binary compatibility against the last release (`mimaPreviousArtifact
 Central: right after a release, or when a release failed to publish, every PR's MiMa job fails until the artifacts
 are there.
 
+### Libraries need at least the Scala.js and Scala Native versions that ZIO was built with
+
+ZIO 2.2.0 is built with Scala.js 1.23.0 and Scala Native 0.5.14. With older sbt plugins, a library that uses it doesn't
+link: `IRVersionNotSupportedException` on Scala.js, "Link-time property … not defined in the config" on Native. JVM
+tests don't show it, so write the two versions in the notes of each release.
+
+Scala Native 0.5.14 also changed the layout of strings and arrays. Libraries that read them directly can give wrong
+results without any error: jsoniter-scala 2.45.0 does (https://github.com/plokhotnyuk/jsoniter-scala/issues/1530).
+
 ### `private[zio]` is public in bytecode
 
 Making a public class `private[zio]` keeps already compiled code working, but MiMa reports each such class as

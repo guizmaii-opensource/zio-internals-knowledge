@@ -29,11 +29,12 @@ new contributors.
 4. Count the PRs by type, the contributors (without the bots) and the new contributors. Count again after each name
    that is added: the numbers also appear in the announcements.
 5. Read the notes of the last releases once more and compare the tone.
-6. Before publishing, check that the `publish` job can run: it needs the release event, and a needed job that is
+6. Name the minimum versions of Scala.js and Scala Native: at least the ones that ZIO was built with.
+7. Before publishing, check that the `publish` job can run: it needs the release event, and a needed job that is
    skipped must not skip it too (https://github.com/zio/zio/pull/12085).
-7. Publish, wait for the release CI, then check that the version is on Maven Central. A release on GitHub isn't enough:
+8. Publish, wait for the release CI, then check that the version is on Maven Central. A release on GitHub isn't enough:
    until the version is there, nobody can use it, and MiMa fails in the CI of the other PRs.
-8. Announce it only after that.
+9. Announce it only after that.
 
 To edit published notes, start from the live text, because somebody may have changed it on GitHub:
 

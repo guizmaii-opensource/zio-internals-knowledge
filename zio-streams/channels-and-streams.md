@@ -290,12 +290,24 @@ acquisition closes the scope at once.
 **Run the new tests on the old code too.** With this version, all of them passed on `series/2.x`. On the previous one,
 two failed, and we wrote a release note instead of asking whether the change of behaviour was wanted.
 
-## `mapZIOPar` waits for a permit before it pulls (2026-12-31, https://github.com/zio/zio/pull/12084)
+## `mapZIOPar(n)` pulls one element ahead, on purpose (2026-12-31, https://github.com/zio/zio/pull/12084)
 
-Up to 2.2.x, `mapZIOPar(n)` pulls an element and then waits for a permit, so it holds one element more than it can
-process (https://github.com/zio/zio/issues/9999). Waiting with `permits.withPermit(Exit.unit)` before the pull fixes it:
-only the fiber that pulls takes permits, so the permit is still free after the pull. It allocates 1% to 2% more.
+`mapZIOPar(n)` and `mapZIOParUnordered(n)` pull an element and then wait for a permit, so they pull `n + 1` elements
+while `n` effects run (https://github.com/zio/zio/issues/9999). Waiting for the permit before the pull looks like the
+fix, but programs that end today then hang, because nothing pulls the stream while `n` effects run:
 
+- the failure of the stream isn't seen: `(ZStream(1) ++ ZStream.fail("Boom")).mapZIOParUnordered(1)(_ => ZIO.never)`;
+- an effect can wait for something that the next pull does, such as completing a `Promise`.
+
+So https://github.com/zio/zio/pull/12084 is closed, and https://github.com/zio/zio/pull/12086
+documents the behaviour. An effect that must run for at most `n` elements at a time belongs inside the function.
+
+## `mapOutZIOPar` can hang when it is interrupted while it starts (2026-12-31)
+
+The shutdown of its queue was registered before the producer was forked, so it ran after the interruption of the
+producer, whose last message could wait forever for space in the queue. The writer also shuts the queue down, but only
+once it has started. So the hang needs an interruption of a direct `ZChannel#mapOutZIOPar` while it starts, and
+`ZStream#mapZIOPar` isn't affected. Interrupting at each step of the fiber finds it: the old code hangs at 15 steps.
 
 ## Moving user code from an effect into the channel loop (2026-12-29)
 
