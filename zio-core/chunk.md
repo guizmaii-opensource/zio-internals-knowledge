@@ -176,6 +176,9 @@ each skipped element, and boxes primitives. `drop(from).take(n)` moves the index
 of 4,096 integers from slices of 10 with `builder ++= slice` took 251 µs with `slice` and 17 µs with `drop` and `take`.
 
 - The iterator of a `Vector` overrides `slice`, `drop` and `take`: all of them are fast.
-- The iterator of `a ++ b` has no fast `drop`: the iterator of a slice of two joined chunks still reads what is before.
+- The iterator of `a ++ b` has no fast `drop`: the iterator of `(a ++ b).slice(from, until)` still reads what is before.
+  `drop` and `take` on `a ++ b` go into its two sides instead, so they aren't concerned.
+- A slice of a slice must point to the original chunk. Otherwise `drop` runs on the iterator of a slice, which steps.
+- Only the generic `ChunkBuilder.make` adds a chunk through its iterator. `ChunkBuilder.Long` copies the array.
 - A benchmark that iterates over one class of array hides most of this cost. Mix several classes of chunks, and go
   through a `ChunkBuilder`, to see it.
