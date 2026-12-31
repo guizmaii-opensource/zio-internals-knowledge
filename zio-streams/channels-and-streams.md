@@ -287,8 +287,8 @@ khajavi found both mistakes in https://github.com/zio/zio/pull/11843, one after 
 So `foldCauseChannel` only stores the `Exit`, and the finalizer of `ensuringWith` closes the scope with it. A failed
 acquisition closes the scope at once.
 
-**Run the new tests on the old code too.** With this version, all of them passed on `series/2.x`. On the previous one, two
-failed, and we wrote a release note instead of asking whether the change of behaviour was wanted.
+**Run the new tests on the old code too.** With this version, all of them passed on `series/2.x`. On the previous one,
+two failed, and we wrote a release note instead of asking whether the change of behaviour was wanted.
 
 ## `mapZIOPar` waits for a permit before it pulls (2026-12-31, https://github.com/zio/zio/pull/12084)
 
