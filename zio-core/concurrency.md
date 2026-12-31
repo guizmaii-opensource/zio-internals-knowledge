@@ -285,6 +285,13 @@ returns before its own losers are finalized. The wait stays. Once there is a win
 
 Test a race that loses another race: it's the case that catches a canceler that doesn't wait.
 
+## `zipPar` keeps the `FiberRef` value of the fiber that ends last (2026-12-31)
+
+`zipPar` and `zipWithPar` join their fibers in the order in which they end. When both sides set the same `FiberRef`, the
+value of the side that ends last stays, not the one of the right side. A test that expects the right side is flaky:
+accept both values, or make one side wait for the other (https://github.com/zio/zio/pull/11928).
+
+
 ## Joined fibers merge the set of tags (2026-12-31, https://github.com/zio/zio/pull/11928)
 
 `FiberRef.currentTags` is a set, so joining a fiber adds its labels to those of the parent. A rule such as "one value

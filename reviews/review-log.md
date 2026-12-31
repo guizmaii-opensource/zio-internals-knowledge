@@ -158,3 +158,13 @@ Lesson: a list of "results that change" has to be run on the old code, item by i
 khajavi's review of https://github.com/zio/zio/pull/11872: one race without a test, one behaviour missing from the
 scaladoc, and three pages of the docs that still described the old implementation. Lesson: after a rewrite, search the
 docs for sentences about how the class is built.
+
+khajavi's reviews of 2026-12-31, all on drafts:
+
+- https://github.com/zio/zio/pull/11843: the scope closed too early. See "A scope around a channel" in the streams page.
+- https://github.com/zio/zio/pull/11848: a channel that shares an object between its elements needs a test that runs it
+  inside itself: `channel.concatMap(_ => channel)`.
+- https://github.com/zio/zio/pull/11847: with a shortcut for "every element passes", test "every element but the last".
+- https://github.com/zio/zio/pull/11837: a comment named the wrong fiber. The id given to `Queue.unsafe.make` isn't the
+  interruptor of a pending `offer`: `Queue.shutdown` uses the id of the fiber that calls it.
+- https://github.com/zio/zio/pull/12050: an effect that is `null` and has to wait must give its permit back.

@@ -274,6 +274,29 @@ it.
 A difference between random programs and a model is worth explaining one by one, even when the old code has it too: this
 bug showed up as 3 programs out of 22,699.
 
+## A scope around a channel: close it late, with the channel's own `Exit` (2026-12-31)
+
+khajavi found both mistakes in https://github.com/zio/zio/pull/11843, one after the other. `unwrapScoped` without its
+`concatMap` layer needs to get two things right:
+
+- **When:** as late as `ensuringWith` runs. Closing the scope in `foldCauseChannel`, as soon as the channel ends, closes
+  the resource while a `rechunk`, `buffer`, `mapZIOPar`, `flatMapPar` or `groupByKey` downstream still holds elements.
+- **With which `Exit`:** the channel's own. `ensuringWith` receives the `Exit` of whoever closes the stream: a success,
+  when the failure of the channel has been handled in the meantime.
+
+So `foldCauseChannel` only stores the `Exit`, and the finalizer of `ensuringWith` closes the scope with it. A failed
+acquisition closes the scope at once.
+
+**Run the new tests on the old code too.** With this version, all of them passed on `series/2.x`. On the previous one, two
+failed, and we wrote a release note instead of asking whether the change of behaviour was wanted.
+
+## `mapZIOPar` waits for a permit before it pulls (2026-12-31, https://github.com/zio/zio/pull/12084)
+
+Up to 2.2.x, `mapZIOPar(n)` pulls an element and then waits for a permit, so it holds one element more than it can
+process (https://github.com/zio/zio/issues/9999). Waiting with `permits.withPermit(Exit.unit)` before the pull fixes it:
+only the fiber that pulls takes permits, so the permit is still free after the pull. It allocates 1% to 2% more.
+
+
 ## Moving user code from an effect into the channel loop (2026-12-29)
 
 Found by the separate review of https://github.com/zio/zio/pull/11726. When user code moves out of `ZIO.attempt` and

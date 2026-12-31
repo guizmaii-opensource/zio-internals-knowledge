@@ -124,3 +124,10 @@ run of the same commit: `gh run list --commit <full sha> --workflow CI`.
 
 The merge stays blocked although everything else is green. Open
 `https://cla-assistant.io/check/zio/zio?pullRequest=<number>` to have the check run again; it takes about 15 seconds.
+
+## Hold back the CI of drafts while a release waits (2026-12-31)
+
+All the zio repositories share the same few machines. On the day of a release, six CI runs of drafts kept two approved
+PRs waiting for hours. While one waits: push to drafts, cancel their runs with `gh run cancel <run>`, write the run
+ids down, and restart them after the merge with `gh run rerun <run> --failed`. Ask before cancelling the run of someone
+else.
