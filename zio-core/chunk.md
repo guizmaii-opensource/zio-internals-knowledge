@@ -168,3 +168,14 @@ The chunk made by `toPackedByte` wasn't serializable: https://github.com/zio/zio
 `nextAt(index)` ignores the index on a chunk backed by a `Vector`, so an iterator that was used for a scan can't read
 the start of the chunk again. Ask for a new `chunkIterator`. `changesWith` lost elements because of this
 (https://github.com/zio/zio/pull/11733). Test each loop over a chunk with `Chunk.fromIterable(Vector(...))`.
+
+## `Iterator#slice` is slow on an array (2026-12-31, https://github.com/zio/zio/pull/12079)
+
+In the Scala 2.13 library (Scala 3 uses it too), `slice(from, until)` on the iterator of an array calls `next()` for
+each skipped element, and boxes primitives. `drop(from).take(n)` moves the index in one step. On 2.13, building a chunk
+of 4,096 integers from slices of 10 with `builder ++= slice` took 251 µs with `slice` and 17 µs with `drop` and `take`.
+
+- The iterator of a `Vector` overrides `slice`, `drop` and `take`: all of them are fast.
+- The iterator of `a ++ b` has no fast `drop`: the iterator of a slice of two joined chunks still reads what is before.
+- A benchmark that iterates over one class of array hides most of this cost. Mix several classes of chunks, and go
+  through a `ChunkBuilder`, to see it.
