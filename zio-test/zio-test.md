@@ -116,6 +116,17 @@ finalizer passed on broken code because of this (https://github.com/zio/zio/pull
 khajavi ran a race test of https://github.com/zio/zio/pull/11943 four times on the old code: it passed twice. Run it at
 least 8 times there, and raise the repetitions until it fails each time.
 
+A random delay before the interruption isn't enough either. The first test of https://github.com/zio/zio/pull/12128
+failed in only 2 of 10 runs on the old code. Interrupting before each step in turn, with `interruptAtStep` of
+`MapZIOParUnorderedHangSpec`, finds the same steps in every run (71 to 75 there).
+
+## Tests that block a scheduler thread must run one after the other (2027-01-01)
+
+In the backport of https://github.com/zio/zio/pull/12157 to `series/2.2.x`, two of the seven tests for a hang passed on
+the old code while the tests of `RuntimeSpecJVM` ran in parallel. With `@@ TestAspect.sequential` on the spec, all seven
+failed there. The likely reason (not verified): the other tests keep the scheduler busy, and one of its threads takes the
+task that should have been stuck.
+
 ## A method call on `null` can't be a test on Scala.js (2026-12-31, https://github.com/zio/zio/pull/10844)
 
 On Scala.js in development mode, `string.length` on `null` throws an `UndefinedBehaviorError`, which is fatal: no
