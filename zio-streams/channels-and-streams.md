@@ -350,6 +350,11 @@ the caller: `mergeWith` pulls its remaining side there once the other one has en
 finalizer of an interrupted fiber then lost 19 of its 20 elements. A second separate review found it. Now the finalizer
 of the `Bridge` stops the source, then tells the fibers that still wait (`close`), and their wait stays protected.
 
+**Ending a read with an interruption isn't the same as interrupting the fiber that reads.** The read fails, so
+`catchAllCause` runs, and a handler that logs or compensates ran on a normal early end. A third check found it. So
+`close` is only called in an uninterruptible region (`ZIO.checkInterruptible` when the source is forked): elsewhere, the
+end of the stream interrupts the reader, as before. A fix for one kind of region shouldn't change the other one.
+
 **Before you write `.interruptible`, ask which fiber runs this line.** It's safe on a fiber that the operator forked
 itself. On the caller's fiber it breaks the caller's `uninterruptible`. Test it in a finalizer, with `toPull`: `run` and
 `runCollect` fork a fiber for the channel, so they hide it.
