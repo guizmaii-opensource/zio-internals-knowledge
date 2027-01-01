@@ -123,8 +123,8 @@ failed in only 2 of 10 runs on the old code. Interrupting before each step in tu
 ## Tests that block a scheduler thread must run one after the other (2027-01-01)
 
 In the backport of https://github.com/zio/zio/pull/12157 to `series/2.2.x`, two of the seven tests for a hang passed on
-the old code while the tests of `RuntimeSpecJVM` ran in parallel. With `@@ TestAspect.sequential` on the spec, all seven
-failed there. The likely reason (not verified): the other tests keep the scheduler busy, and one of its threads takes the
+the old code while the tests of `RuntimeSpecJVM` ran in parallel. With `@@ TestAspect.sequential` on the spec, all
+seven failed there. The likely reason (not verified): the other tests keep the scheduler busy, and one of its threads takes the
 task that should have been stuck.
 
 ## A method call on `null` can't be a test on Scala.js (2026-12-31, https://github.com/zio/zio/pull/10844)
