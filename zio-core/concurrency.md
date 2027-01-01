@@ -76,11 +76,15 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
   `startConcurrently` there (https://github.com/zio/zio/pull/11869). `ZIO.yieldNow` has the same problem, fixed in
   https://github.com/zio/zio/pull/12052. Two cases still hang (2026-12-31): moving to a second `ZScheduler`, and
   yielding after an executor that runs its tasks on the calling thread.
-- **`Fiber#interruptAs` also runs another fiber on the current thread.** The check of `getRunningExecutor()` must be
-  made on the *interrupting* fiber: the interrupted one has its own executor, and doesn't know that it runs on a
-  borrowed thread. Its `timeout` then takes the fast way and waits forever: a regression of 2.2.0, found on 2027-01-01
-  by a review after the merge (https://github.com/zio/zio/pull/12157). When you add a fast way that depends on the
-  thread, look for every place that runs a fiber on a thread that isn't its own.
+- **`Fiber#interruptAs` also runs another fiber on the current thread.** The interrupted fiber has its own executor, and
+  doesn't know that it runs on a borrowed thread. When its finalizer uses `timeout` or yields, the task stays in
+  `nextRunnable` of a thread that the code around `runOrFork` may block: a regression of 2.2.0, found on 2027-01-01 by a
+  review after the merge (https://github.com/zio/zio/pull/12157). When you add a fast way that depends on the thread,
+  look for every place that runs a fiber on a thread that isn't its own.
+- **Release the thread instead of moving the fiber.** The first fix submitted the interrupted fiber to its executor. The
+  review showed new hangs: a submitted task needs a free thread, and a worker of another `ZScheduler` that submits puts
+  the task in its own queue. The second version leaves `interruptAs` alone: when `runOrFork` returns, the worker gives
+  its `nextRunnable` to the other workers.
 - **A test that blocks a scheduler thread** needs another free one. Run the tests of such a spec one after the other.
 - **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
