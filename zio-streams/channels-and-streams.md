@@ -393,6 +393,15 @@ would look complete, because `fromQueueWithShutdown` turns a shutdown into a nor
 with two elements the producer never waited and the test passed on the old code. A group that is `ZStream.never` keeps
 its queue full.
 
+**What a stream stops, somebody may still wait for.** Interrupting the producer of `groupByKey` earlier makes two rare
+streams hang in an uninterruptible region, as they already do in a normal one: a function that reads its group in an
+uninterruptible region of its own, and a group read by a fiber outside the stream. Both wait for an end that the
+producer no longer sends. The release note must say so.
+
+**An endless source in a test needs a pause.** On a broken version, `ZStream.iterate(1)(_ + 1).groupByKey(identity)`
+makes a new group for each element, fills the memory and keeps all the cores busy. With `tap(_ =>
+ZIO.sleep(10.millis))`, the test still fails there, without harm.
+
 **`ZStreamSpec` is at the size limit of a class.** With 15 more tests, Scala 3 says "Class too large" (Scala.js first,
 then the JVM). Two PRs can each pass and fail once both are merged. Put the tests of a new subject in their own spec,
 and run `++3.3.9; streamsTestsJS/testOnly ...` before pushing.
