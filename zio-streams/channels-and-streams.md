@@ -377,6 +377,22 @@ too early and passes on a broken version.
 running effect completes first. In a normal one, the effect itself is interrupted. It's the price of ending, so the
 description says it.
 
+**`groupByKey` waits in two places (2027-01-02, https://github.com/zio/zio/pull/12189, a draft).** Its producer waits
+for room in the queue of a group, and the loop of `flatMapPar` that starts the groups waits for the next key. Making
+only the first one interruptible changed nothing: the same tests still hung. The groups themselves need nothing,
+because `mergeAllWith` already runs each inner channel in an `.interruptible` fiber.
+
+**Put `.interruptible` outside a `catchSomeCause` that ignores interruptions, not inside.** Inside, the interruption
+becomes `ZIO.unit`, and the producer goes on with the next element of its endless source.
+
+**Don't shut the queues of the groups down when the scope of `groupByKey` closes.** It closes as soon as the last key
+is out, while the groups still read their queues. Every normal program would lose elements, and a group cut short
+would look complete, because `fromQueueWithShutdown` turns a shutdown into a normal end.
+
+**A test on a full queue must keep it full.** `flatMapPar` empties the queue of each group into its own buffer, so
+with two elements the producer never waited and the test passed on the old code. A group that is `ZStream.never` keeps
+its queue full.
+
 **`ZStreamSpec` is at the size limit of a class.** With 15 more tests, Scala 3 says "Class too large" (Scala.js first,
 then the JVM). Two PRs can each pass and fail once both are merged. Put the tests of a new subject in their own spec,
 and run `++3.3.9; streamsTestsJS/testOnly ...` before pushing.
