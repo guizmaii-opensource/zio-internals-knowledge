@@ -376,3 +376,8 @@ Labels decide the section of the release notes. When you open a PR, add exactly 
 `performance`, `documentation`, or `maintenance` (tests, benchmarks, refactoring, build, CI). A workflow adds the
 `module: ...` and `benchmarks` labels. A PR that breaks source or binary compatibility also gets `needs: decision`. When
 the content of a PR changes, check that its type is still right.
+
+## Read Copilot's reviews too (2027-01-01)
+
+Copilot leaves real review comments on our PRs, also after the merge (https://github.com/zio/zio/pull/11841). Only its
+"insufficient remaining quota" notices can be ignored. Look for its review before each merge, and answer its threads.

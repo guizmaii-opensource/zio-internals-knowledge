@@ -16,13 +16,30 @@ From the work on the Scala 3.9 update (https://github.com/zio/zio/pull/11340) in
   `SerializableSpec` "ZIO is serializable" fails when inlining from `zio.**`. With `scala.**` no test fails, although
   24 classes have such lambdas: a green build proves nothing here, scan the bytecode.
 
-Until the last one is fixed, don't release with `-opt-inline` on Scala 3. Jules reported it on 2026-12-29:
-https://github.com/scala/scala3/issues/27950.
+All three need `-opt-inline`. Jules reported the last one on 2026-12-29: https://github.com/scala/scala3/issues/27950.
+
+## Scala 3 is released with `-opt` alone (decided on 2027-01-01)
+
+ZIO moves to the final 3.9.0, and doesn't wait for 3.9.1. No `-opt-inline`, for two reasons:
+
+- The compiler bugs above.
+- **Code inlined from `scala.**` can refer to internal classes of the standard library**, such as
+  `scala.collection.BuildFromLowPriority2$$anon$11`. They differ in Scala 3.10, so a library built with 3.9 fails with
+  `NoSuchMethodError` for a user on 3.10. Caliban 3.3.0 had that bug: https://github.com/ghostdogpr/caliban/pull/3289.
+
+ZIO 2.2.0 uses no optimizer on Scala 3, so nothing is lost.
+
+**The same risk exists on Scala 2.13**, which inlines from `scala.**`. The jars of 2.1.28 and 2.2.0 refer to five such
+classes in `zio` (`Iterator$$anon$20`, `Iterator$$anon$25`, `Ordering$$anon$1`, `Ordering$$anon$5`,
+`ScalaRunTime$$anon$1`) and to two in `zio-streams`. Their constructors are the same in 2.13.16, 2.13.17 and 2.13.18.
+Check them again when 2.13.19 is out.
+
+To check a jar: look in the constant pool of its classes for names that start with `scala/` and contain `$$anon$`.
 
 ## Moving to 3.9.1
 
 - 3.9.1-RC1 needs Scala Native 0.5.13 or later. It has the same TASTy version as 3.9.0.
-- An RC is fine for development. A ZIO release waits for the final version.
+- An RC is fine for development, not for a ZIO release.
 - Its Scaladoc no longer loads pages in place, and writes the side menu to `scripts/dynamicSideMenu.js` instead of
   `dynamicSideMenu.json`. That broke `generateApiDocs` and the website scripts (https://github.com/zio/zio/pull/11905).
 - To check such a change without Docusaurus: run `sbt apiDocs`, copy `website/static/api` to `website/build/api`, run

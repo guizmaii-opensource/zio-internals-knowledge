@@ -325,6 +325,27 @@ producer, whose last message could wait forever for space in the queue. The writ
 once it has started. So the hang needs an interruption of a direct `ZChannel#mapOutZIOPar` while it starts, and
 `ZStream#mapZIOPar` isn't affected. Interrupting at each step of the fiber finds it: the old code hangs at 15 steps.
 
+## Streams with their own fibers can hang in an uninterruptible region (2027-01-01)
+
+https://github.com/zio/zio/issues/12160, in 2.1.28 and 2.2.0. A stream that ends before its source interrupts its
+fibers and waits for their end. A forked fiber inherits the uninterruptible region, so it ignores the interruption, and
+a fiber that waits for something never ends. About 20 operators are affected, `buffer` and `zip` included.
+
+- **`mapZIOPar*`, `flatMapPar*`:** the fiber of the source waits in `SingleProducerAsyncInput.awaitRead`.
+- **`flatMapPar*` has a second wait:** the loop of `mergeAllWith` waits on a latch for each inner stream to begin. One
+  that is interrupted before it begins never answers.
+- **`buffer*` and the `toQueue*` family:** the fiber offers to a full queue. The queue's shutdown is registered before
+  the fork, so it only runs after the wait for the fiber. Registering it after the fork should fix it (not tried yet).
+
+https://github.com/zio/zio/pull/12161 makes only the waits of the first two interruptible. Making the whole fiber
+interruptible is wrong: it also interrupts the effect of the source that is running, which the region protects.
+
+**How to find where a stuck fiber waits:** read its `_stack` by reflection, and name the lambdas in it through their
+`writeReplace` method, which gives a `SerializedLambda`.
+
+**When you test an operator with forked fibers**, also run it in `.uninterruptible` with a source that never ends and
+`take(1)`. The same test without `.uninterruptible` passes for all of these operators, so it finds nothing.
+
 ## Moving user code from an effect into the channel loop (2026-12-29)
 
 Found by the separate review of https://github.com/zio/zio/pull/11726. When user code moves out of `ZIO.attempt` and
