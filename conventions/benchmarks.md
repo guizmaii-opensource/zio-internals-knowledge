@@ -92,6 +92,10 @@ showed the same inlining decisions on both sides.
 Before explaining a difference under about 10%, read the per-fork means (`primaryMetric.rawData` in the JMH JSON). If
 a few forks carry it, rerun with 15 to 20 forks per side and compare the medians.
 
+Look inside the forks too. For https://github.com/zio/zio/pull/12186, `interleave` seemed 20% slower. In one round its
+iterations ran from 5.3 to 11.8 ops/s within a fork, and in the other from 11.8 to 12.2, like the base: something else
+used the machine during the first round. Repeat the whole job, and don't just drop the bad round.
+
 ## Keep the machine quiet for the whole run
 
 Other work on the machine during a round makes that round slower and widens its error bars. On #11734, the last

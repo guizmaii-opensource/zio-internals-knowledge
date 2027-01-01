@@ -203,6 +203,18 @@ Some iterators are expensive to create: the one of an `updated` chunk copies the
 error. The bug is old, but each operator moved to `chunkIterator` gets it too. Fix by shawjef3:
 https://github.com/zio/zio/pull/12114.
 
+## Bit positions overflow close to 2^31 bits (2027-01-02, https://github.com/zio/zio/pull/12195)
+
+A chunk of bits has at most `Int.MaxValue` elements, but the packed element that holds its last bits ends at bit 2^31.
+
+- Don't compute the end of an element (`(n + 1) * bits`, `until * bits`). Use its start and the number of bits that are
+  left: `bits min (unpacked.length - start)`. Both always fit in an `Int`.
+- `BitChunk#take` computes `index + bits - 1`, which overflows for more than `Int.MaxValue - bits + 1` bits. Not fixed.
+  So `drop(a).take(b)` isn't a safe replacement of `slice(a, a + b)` there.
+- `drop` and `take` copy a chunk that is 128 levels deep, each time. `slice` doesn't.
+- Such a test needs little memory when the chunk is built by doubling (`acc ++ acc`). Compute the values before
+  `assertTrue`: a failure that renders 2^26 elements runs out of memory.
+
 ## `Iterator#slice` is slow on an array (2026-12-31, https://github.com/zio/zio/pull/12079)
 
 In the Scala 2.13 library (Scala 3 uses it too), `slice(from, until)` on the iterator of an array calls `next()` for
