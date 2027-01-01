@@ -345,6 +345,15 @@ separate reviewer found it with a pipeline that reads its input, run many times.
 https://github.com/zio/zio/pull/12161 makes only the waits of the first two interruptible. Making the whole fiber
 interruptible is wrong: it also interrupts the effect of the source that is running, which the region protects.
 
+**Making the reader's wait interruptible too was wrong.** It fixed the pipeline, but a reader can run on the fiber of
+the caller: `mergeWith` pulls its remaining side there once the other one has ended with `await`. A stream pulled by the
+finalizer of an interrupted fiber then lost 19 of its 20 elements. A second separate review found it. Now the finalizer
+of the `Bridge` stops the source, then tells the fibers that still wait (`close`), and their wait stays protected.
+
+**Before you write `.interruptible`, ask which fiber runs this line.** It's safe on a fiber that the operator forked
+itself. On the caller's fiber it breaks the caller's `uninterruptible`. Test it in a finalizer, with `toPull`: `run` and
+`runCollect` fork a fiber for the channel, so they hide it.
+
 **How to find where a stuck fiber waits:** read its `_stack` by reflection, and name the lambdas in it through their
 `writeReplace` method, which gives a `SerializedLambda`.
 
