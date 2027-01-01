@@ -173,7 +173,7 @@ The chunk made by `toPackedByte` wasn't serializable: https://github.com/zio/zio
 the start of the chunk again. Ask for a new `chunkIterator`. `changesWith` lost elements because of this
 (https://github.com/zio/zio/pull/11733). Test each loop over a chunk with `Chunk.fromIterable(Vector(...))`.
 
-## A sink that can stop inside a chunk must read it by index (2027-01-01)
+## A sink that can stop inside a chunk needs a cheap iterator (2027-01-01)
 
 Under `transduce`, such a sink runs again on what is left of the chunk, and asks for a new `chunkIterator` each time.
 Some iterators are expensive to create: the one of an `updated` chunk copies the chunk, and the one of a chunk made with
@@ -181,8 +181,14 @@ Some iterators are expensive to create: the one of an `updated` chunk copies the
 
 - https://github.com/zio/zio/pull/11734 brought this to `collectAllUntilZIO`, `foldZIO` and `foreachWhile` in 2.2.0.
   40,000 elements in groups of 10, in a chunk made with `++`: 9 ms with 2.1.28, 87 ms with 2.2.0.
-- https://github.com/zio/zio/pull/12162 reads `chunk(i)` instead. Benchmark such a sink with `transduce`, small groups
-  and a `++` chunk. A plain `run` on array chunks doesn't show the cost.
+- https://github.com/zio/zio/pull/12162 adds `Chunk#cheapChunkIterator` for this. Benchmark such a sink with
+  `transduce`, small groups and a `++` chunk. A plain `run` on array chunks doesn't show the cost.
+- **Reading every chunk by index was the wrong first version.** On array chunks of 4,096 `Int`s, with a function that
+  returns an `Exit`, `runForeachWhile` lost 30% on Scala 3 and 17% on 2.13. `chunk(i)` allocated 16 bytes more per
+  element, which is the size of a boxed `Int`. The benchmark found it after the review, so measure the common case too.
+- **A part of an array chunk is as common as an array chunk.** `drop`, `take` and `rechunk` give a `Slice`, which isn't
+  its own iterator, but its `chunkIterator` is an array iterator made without a copy. The second version forgot it, and
+  a separate reviewer found it. So: the iterator for an array and for a `Slice` of an array, the index for the rest.
 - By index isn't always faster: for a chunk with many `updated`, `apply` searches up to 256 changes for each element,
   and one pass is slower than with the iterator. Say it in the description.
 - `collectAllWhile`, `dropWhile`, `dropUntil`, their `ZIO` variants and `splitWhere` still use the iterator, as in

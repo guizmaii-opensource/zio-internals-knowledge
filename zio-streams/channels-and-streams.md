@@ -334,8 +334,8 @@ a fiber that waits for something never ends. About 20 operators are affected, `b
 - **`mapZIOPar*`, `flatMapPar*`:** the fiber of the source waits in `SingleProducerAsyncInput.awaitRead`.
 - **`flatMapPar*` has a second wait:** the loop of `mergeAllWith` waits on a latch for each inner stream to begin. One
   that is interrupted before it begins never answers.
-- **`buffer*` and the `toQueue*` family:** the fiber offers to a full queue. The queue's shutdown is registered before
-  the fork, so it only runs after the wait for the fiber. Registering it after the fork should fix it (not tried yet).
+- **`buffer*` and the `toQueue*` family:** the fiber offers to a full queue, and the queue is only shut down after the
+  wait for the fiber. Fix: https://github.com/zio/zio/pull/12183, see below.
 
 **When you make one side of a hand-over interruptible, look at who waits for its answer.** The first version of the fix
 let the source stop in `awaitRead`. Its reader, in the same region, then waited forever for the next element: finite
@@ -358,6 +358,19 @@ end of the stream interrupts the reader, as before. A fix for one kind of region
 **Before you write `.interruptible`, ask which fiber runs this line.** It's safe on a fiber that the operator forked
 itself. On the caller's fiber it breaks the caller's `uninterruptible`. Test it in a finalizer, with `toPull`: `run` and
 `runCollect` fork a fiber for the channel, so they hide it.
+
+**A finalizer registered after `runScoped.forkScoped` isn't the first to run (2027-01-02,
+https://github.com/zio/zio/pull/12183).** `runScoped` adds its own finalizer to the scope once its fiber runs, so
+usually after yours, and finalizers run in reverse order. It then waited for the producer before the queue was shut
+down: only 2 tests out of 9 passed. Give the producer its own child scope, and close this scope in your finalizer, right
+after the shutdown. Without the close, a producer that waits for the consumer still hangs, because the fiber that
+`forkScoped` interrupts only waits for the fiber that runs the channel.
+
+**An interruption reaches the children even in an uninterruptible region.** The fiber itself goes on, but the
+interruption is sent to the children it has at that moment (`processNewInterruptSignal`). A child started later in the
+region isn't interrupted (`addChild` checks `shouldInterrupt`). So `a.join.interruptible` raced in a child can end with
+an interruption although `a` goes on: `merge` loses an element this way, when it's pulled by hand with `toPull`.
+`runCollect` isn't affected (tested), so no PR was opened.
 
 **How to find where a stuck fiber waits:** read its `_stack` by reflection, and name the lambdas in it through their
 `writeReplace` method, which gives a `SerializedLambda`.
