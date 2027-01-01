@@ -359,18 +359,27 @@ end of the stream interrupts the reader, as before. A fix for one kind of region
 itself. On the caller's fiber it breaks the caller's `uninterruptible`. Test it in a finalizer, with `toPull`: `run` and
 `runCollect` fork a fiber for the channel, so they hide it.
 
-**A finalizer registered after `runScoped.forkScoped` isn't the first to run (2027-01-02,
-https://github.com/zio/zio/pull/12183).** `runScoped` adds its own finalizer to the scope once its fiber runs, so
-usually after yours, and finalizers run in reverse order. It then waited for the producer before the queue was shut
-down: only 2 tests out of 9 passed. Give the producer its own child scope, and close this scope in your finalizer, right
-after the shutdown. Without the close, a producer that waits for the consumer still hangs, because the fiber that
-`forkScoped` interrupts only waits for the fiber that runs the channel.
+**Interrupt the hand-over of the producer, and keep the order of the shutdown (2027-01-02,
+https://github.com/zio/zio/pull/12183).** The first versions of the `buffer` fix shut the queue down before the
+producer ended. They needed a scope of their own, because `runScoped` adds its finalizer after yours. In a normal
+region they lost elements for a worker that reads the queue of `toQueue` while the scope closes. Two reviews of texts
+and tests followed, and the real fix was much smaller: only the `offer` is `.interruptible`, and the queue is still
+shut down last. Before you reorder finalizers, check if the wait itself can be made interruptible.
 
-**The first version of this fix applied to every region, and broke `toQueue` in a normal one.** A worker in another
-fiber reads the queue while the scope closes and the source's finalizers run. It got all the elements in 2.2.0, and none
-with the queue shut down first. A separate reviewer found it. Now the new order only applies when `toQueue` is called in
-an uninterruptible region. There, the worker does lose these elements: that's the price of not hanging, and the
-description says so. `ZIO.acquireRelease(stream.toQueue(n))` is such a call in a normal program.
+**After the producers have ended, end the waits of their readers too (https://github.com/zio/zio/pull/12186).** The
+same technique in `zip` made `ZStream.empty.zipLatest(slow.zip(slow))` hang, which ends in 2.2.0. The pull of `zip`
+runs in another fiber, and waits for a producer that was interrupted. A queue doesn't have this problem, because its
+shutdown frees the fibers that wait. `Handoff` had no shutdown, so it got one, called once the producers have ended.
+Test each such fix inside `zipLatest`, with a promise that says when the source has started: without it, the test ends
+too early and passes on a broken version.
+
+**An interrupted `offer` loses the element that the source has just produced.** In an uninterruptible region, the
+running effect completes first. In a normal one, the effect itself is interrupted. It's the price of ending, so the
+description says it.
+
+**`ZStreamSpec` is at the size limit of a class.** With 15 more tests, Scala 3 says "Class too large" (Scala.js first,
+then the JVM). Two PRs can each pass and fail once both are merged. Put the tests of a new subject in their own spec,
+and run `++3.3.9; streamsTestsJS/testOnly ...` before pushing.
 
 **An interruption reaches the children even in an uninterruptible region.** The fiber itself goes on, but the
 interruption is sent to the children it has at that moment (`processNewInterruptSignal`). A child started later in the
