@@ -366,6 +366,12 @@ down: only 2 tests out of 9 passed. Give the producer its own child scope, and c
 after the shutdown. Without the close, a producer that waits for the consumer still hangs, because the fiber that
 `forkScoped` interrupts only waits for the fiber that runs the channel.
 
+**The first version of this fix applied to every region, and broke `toQueue` in a normal one.** A worker in another
+fiber reads the queue while the scope closes and the source's finalizers run. It got all the elements in 2.2.0, and none
+with the queue shut down first. A separate reviewer found it. Now the new order only applies when `toQueue` is called in
+an uninterruptible region. There, the worker does lose these elements: that's the price of not hanging, and the
+description says so. `ZIO.acquireRelease(stream.toQueue(n))` is such a call in a normal program.
+
 **An interruption reaches the children even in an uninterruptible region.** The fiber itself goes on, but the
 interruption is sent to the children it has at that moment (`processNewInterruptSignal`). A child started later in the
 region isn't interrupted (`addChild` checks `shouldInterrupt`). So `a.join.interruptible` raced in a child can end with
