@@ -183,6 +183,10 @@ Some iterators are expensive to create: the one of an `updated` chunk copies the
   40,000 elements in groups of 10, in a chunk made with `++`: 9 ms with 2.1.28, 87 ms with 2.2.0.
 - https://github.com/zio/zio/pull/12162 reads `chunk(i)` instead. Benchmark such a sink with `transduce`, small groups
   and a `++` chunk. A plain `run` on array chunks doesn't show the cost.
+- By index isn't always faster: for a chunk with many `updated`, `apply` searches up to 256 changes for each element,
+  and one pass is slower than with the iterator. Say it in the description.
+- `collectAllWhile`, `dropWhile`, `dropUntil`, their `ZIO` variants and `splitWhere` still use the iterator, as in
+  2.1.28.
 
 **The iterator of a part of a packed chunk is too short** (`toPackedByte`, `toPackedInt`, `toPackedLong`):
 `sliceIterator` passes a length where an end index is expected. Operators that use the iterator lose elements without an

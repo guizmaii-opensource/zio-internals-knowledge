@@ -83,11 +83,14 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
   look for every place that runs a fiber on a thread that isn't its own.
 - **Release the thread instead of moving the fiber.** The first fix submitted the interrupted fiber to its executor. The
   review showed new hangs: a submitted task needs a free thread, and a worker of another `ZScheduler` that submits puts
-  the task in its own queue. The second version leaves `interruptAs` alone: when `runOrFork` returns, the worker gives
-  its `nextRunnable` to the other workers.
+  the task in its own queue. Instead, the worker gives its `nextRunnable` to the other workers when `runOrFork` returns.
 - **A plain `fiber.interrupt` had the hang too**, for the fiber that `timeout` starts: its end resumes the caller of
-  `timeout` in the `nextRunnable` of the interrupting thread. So `interruptAs` also gives it away when the interrupted
-  fiber has ended. The first description said that only `runOrFork` was concerned, without a test of the other case.
+  `timeout` in the `nextRunnable` of the interrupting thread. So `interruptAs` also gives it away. The first description
+  said that only `runOrFork` was concerned, without a test of the other case.
+- **Don't count on the calling fiber to suspend.** `interruptAs` first gave the task away only when the interrupted
+  fiber had ended: otherwise the caller waits, and its thread is free. But a caller that is interrupted itself doesn't
+  wait, and runs its finalizers on this thread. The same goes for an executor that runs its tasks on the calling
+  thread. Now it gives the task away each time it ran the other fiber.
 - **A test that blocks a scheduler thread** needs another free one. Run the tests of such a spec one after the other.
 - **`race` doesn't wait for its two effects when it is interrupted** (https://github.com/zio/zio/issues/12111), and
   `timeout` doesn't either. Code around it that closes a scope can then run while an effect still opens a resource.

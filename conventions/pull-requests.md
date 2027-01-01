@@ -368,6 +368,10 @@ All the tests passed in both cases.
   `series/2.x` has changes that no release has.
 - **A rare failure needs many runs before you compare versions.** 0 and 2 failures in 12,000 runs looked like a
   regression. With 160,000 runs, the older version had the same bug.
+- **When a PR brought a regression, check everything that this PR changed.** https://github.com/zio/zio/pull/12162 fixed
+  three sinks and missed `foldLeftZIO`, which https://github.com/zio/zio/pull/11734 had changed in the same way. It
+  can't stop inside a chunk, so the slowdown didn't point to it, but it lost elements too.
+- **Each release has its own ticket.** The plan of 2.2.1 doesn't go in the ticket of 2.3.0.
 - **Search the open PRs as well as the issues** before you build a fix. Somebody had already fixed the packed chunks.
 
 ### Which line of a condition a test reaches (2026-12-31)
