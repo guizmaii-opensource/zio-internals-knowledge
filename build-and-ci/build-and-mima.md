@@ -86,6 +86,17 @@ APIs that exist on every Scala version the build targets (#9900).
 - When a release job fails after the tag is pushed, check what was actually uploaded to Maven Central before deciding
   to re-tag.
 
+## The Central Portal limits uploads, and `dev.zio` is one organization (2027-01-02)
+
+- One upload may have at most 1 GB (https://central.sonatype.org/publish/publish-portal-upload/). Larger ones fail with
+  status 413, 408 or a closed connection. One release of zio-aws is 2.29 GB: uploads of that size worked until
+  2026-12-01. https://github.com/zio/zio-aws/pull/2083 splits it.
+- There are also monthly limits per organization on size, files and releases
+  (https://central.sonatype.org/publish/maven-central-publishing-limits/): 78 MB, 1,167 files and 7 releases at the
+  90th percentile. ZIO 2.2.0 is 334 MB and 2,592 files, and was accepted on 2026-12-31. All ZIO libraries count
+  together. Look at the Usage Center before a release; whether `dev.zio` has an exemption isn't known yet.
+- To see the size of a release, add up the files of its folders on `repo1.maven.org`.
+
 ## Pitfalls found while fixing the open PRs (2026-12-20)
 
 - `testOnly` with a class name that matches nothing exits 0 and prints "No tests to run". `MetricSpec` is

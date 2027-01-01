@@ -10,6 +10,11 @@ hung, three times, on the unbounded hub. Removing the early return fixed it.
 **Rule:** a concurrent collection's `size` and `isEmpty` are estimates. Don't use them to skip work that a
 concurrent writer depends on; iterate (an empty iteration is cheap) or use a structure built for the check.
 
+**Two counters can be read right (2027-01-02, https://github.com/zio/zio/pull/12168).** `RingBuffer` has `head` and
+`tail`, which only grow. Read `head` first for `isEmpty`: equal values mean that it was empty when `tail` was read. For
+an exact `size`, read `head` again after `tail` and retry if it moved. `Queue#size` still adds three separate reads, so
+it stays an estimate.
+
 ## Flaky tests: fix the timing in the test, not the code
 
 Three CI flakes, three times the same root cause: a test that assumed the scheduler would do something within a
@@ -95,10 +100,18 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
 - **`race` doesn't wait for its two effects when it is interrupted** (https://github.com/zio/zio/issues/12111), and
   `timeout` doesn't either. Code around it that closes a scope can then run while an effect still opens a resource.
   `flatMapParSwitch` uses `race`, and loses the finalizer of an inner stream about once in 10,000 to 30,000 runs, in
-  2.1.28 and 2.2.0. That `race` is the cause comes from reading the code: not verified.
+  2.1.28 and 2.2.0. With a slow acquisition it's lost each time, and there `race` is the cause (ran, 2027-01-02). That
+  the rare loss has the same cause is likely, not proven.
 - **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
 - A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.
+
+## A worker of another `ZScheduler` isn't a worker of this one (2027-01-02)
+
+`submit` used the local queue of the current thread whenever that thread was a `ZScheduler` worker, so a task for a
+second scheduler ran on the first one, and `Runtime.enableAutoBlockingExecutor` did nothing in an app
+(https://github.com/zio/zio/pull/12167). A test of a switch between schedulers must check where the task ran, for
+`submit`, `submitAndYield` and `isCurrentThreadInExecutor` separately: the first test passed with each of them broken.
 
 ## A zero or negative timeout has no defined result today (2026-12-26)
 

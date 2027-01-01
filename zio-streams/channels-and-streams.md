@@ -66,6 +66,9 @@ faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the p
   (`available()` returns the bytes left), so its reads leave the blocking pool too, and a file that is not in the page
   cache means disk I/O on a compute thread. A warm-cache benchmark doesn't show it. Asked Kyri whether that's
   acceptable ([reply](https://github.com/zio/zio/pull/11726#discussion_r4956321723)).
+- **`available()` may be one byte too many.** `InflaterInputStream` and `GZIPInputStream` return 1 until the end, and a
+  `BufferedInputStream` adds its own bytes to that. Read on the worker only if `available() > chunkSize`, not `>=`
+  (https://github.com/zio/zio/pull/12169).
 - Put `ready()` inside the suspended effect: `repeatZIOChunkOption` builds its effect once and reruns it.
 - A reused `ByteBuffer` needs `clear()` after each chunk is copied out. `Chunk.fromByteBuffer` restores the position
   but not the limit, so `flip()` alone caps every later read at the size of the last short read. `fromPath` and
@@ -324,6 +327,7 @@ The shutdown of its queue was registered before the producer was forked, so it r
 producer, whose last message could wait forever for space in the queue. The writer also shuts the queue down, but only
 once it has started. So the hang needs an interruption of a direct `ZChannel#mapOutZIOPar` while it starts, and
 `ZStream#mapZIOPar` isn't affected. Interrupting at each step of the fiber finds it: the old code hangs at 15 steps.
+Fixed on `series/2.x` by https://github.com/zio/zio/pull/12128 (2027-01-02).
 
 ## Streams with their own fibers can hang in an uninterruptible region (2027-01-01)
 
@@ -354,6 +358,12 @@ of the `Bridge` stops the source, then tells the fibers that still wait (`close`
 `catchAllCause` runs, and a handler that logs or compensates ran on a normal early end. A third check found it. So
 `close` is only called in an uninterruptible region (`ZIO.checkInterruptible` when the source is forked): elsewhere, the
 end of the stream interrupts the reader, as before. A fix for one kind of region shouldn't change the other one.
+
+**A `merge` inside another `merge` waits in `awaitRead` too (2027-01-02).** The outer one gives its input to the inner
+one through `embedInput`, which forks a fiber that reads it, and nobody else does. A single `merge` has no such fiber.
+
+**`.interruptible` for each element costs up to 10% (2027-01-02, https://github.com/zio/zio/pull/12183).** Ask for the
+region once, before the producer is forked (`ZIO.checkInterruptible`), and add it only in an uninterruptible one.
 
 **Before you write `.interruptible`, ask which fiber runs this line.** It's safe on a fiber that the operator forked
 itself. On the caller's fiber it breaks the caller's `uninterruptible`. Test it in a finalizer, with `toPull`: `run` and
@@ -441,6 +451,21 @@ runs in `ZChannel.suspend` or in a `*>` loop, three things change. Test them or 
 Removing a `concatMap` layer can also uncover a bug that the layer hid: `mapAccum` without it loses the defect of a
 finalizer until https://github.com/zio/zio/pull/11842 is merged, and so do `updateService`, `serviceWithStream` and
 `environmentWithStream` (https://github.com/zio/zio/pull/11808). Compare old and new code with finalizers that die.
+
+## Coders need a minimum buffer (2027-01-02, https://github.com/zio/zio/pull/12174)
+
+A charset coder that has no room for a whole character asks for more room, and a loop with a fixed buffer then never
+ends. 4 bytes are enough for UTF-8, but ISO-2022-KR needs 8 for one character. So a test with UTF-8 only doesn't protect
+the minimum. `"…".getBytes(charset)` gives the expected result.
+
+## `flatMapParSwitch` counts the running streams only (2027-01-02, https://github.com/zio/zio/pull/12175)
+
+Before, ended streams counted too, and a running one was stopped without need. A consequence to put in release notes:
+with `n` of 2 or more, short streams no longer stop a stream that never ends.
+
+Its lost finalizer can be reproduced each time: the inner stream acquires slowly, and the whole stream ends during the
+acquisition. The cause is that an interrupted `race` doesn't wait for its sides
+(https://github.com/zio/zio/issues/12111).
 
 ## Who sends the last message (2026-12-30, https://github.com/zio/zio/pull/11986)
 

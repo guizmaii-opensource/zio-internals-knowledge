@@ -107,6 +107,10 @@ Fixed since https://github.com/zio/zio/pull/11785.
 - `Chunk.fromIterable(list)` builds an array-backed chunk; `Chunk.fromIterable(list.toVector)` doesn't. Use the
   latter when a test needs a chunk that is not array-backed.
 
+- **`Chunk.fromIterable` looks at a view twice:** `isEmpty` first, then the copy. To go through an `Iterable` only once,
+  use `Chunk.fromIterator(it.iterator)`. A view over living fibers gave another result the second time
+  (https://github.com/zio/zio/pull/12173).
+
 ## Arrays sized from one element's class
 
 - `Chunk#flatMap` sized its result with the class tag of the first non-empty inner chunk, and threw
