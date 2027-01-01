@@ -32,6 +32,10 @@ tests don't show it, so write the two versions in the notes of each release.
 Scala Native 0.5.14 also changed the layout of strings and arrays. Libraries that read them directly can give wrong
 results without any error: jsoniter-scala 2.45.0 does (https://github.com/plokhotnyuk/jsoniter-scala/issues/1530).
 
+With Scala Native 0.5.14 and Scala 2.12, a `var` holding an immutable `Map` that is updated in a `while` loop doesn't
+link: "Unknown method java.lang.Object.$plus(scala.Tuple2)". Use `Map.newBuilder`
+(https://github.com/zio/zio-schema/pull/1320, 2027-01-01).
+
 ### `private[zio]` is public in bytecode
 
 Making a public class `private[zio]` keeps already compiled code working, but MiMa reports each such class as

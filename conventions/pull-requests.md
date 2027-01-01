@@ -350,6 +350,18 @@ https://github.com/zio/zio/pull/11726. Each line is a broken version that passed
   and the test passes on a loop that never yields (https://github.com/zio/zio/pull/11825).
 - **`assertTrue` on Scala 2** gets `1 == 3` as `false`, because the compiler computes comparisons of literals first.
 
+### What the reviews after the merge found (2027-01-01)
+
+Five reviewers read eight of our merged PRs again. They found a hang that one of them had brought back
+(https://github.com/zio/zio/pull/11837), and a hang from an earlier PR of ours (https://github.com/zio/zio/pull/11869).
+All the tests passed in both cases.
+
+- **A "simpler" form of the same expression needs a proof that it's the same.** List what the old form also did: the
+  layer of a `flatMap`, the place where an exception is caught, the thread that runs the code.
+- **Another PR can depend on what you remove.** `flatMap` got a second job in one PR, and the next one removed it from
+  five operators. Before a merge, read what the PRs merged since the branch started changed in the same code.
+- **Don't merge a description that says "being measured again".** Measure first, or remove the row.
+
 ### Which line of a condition a test reaches (2026-12-31)
 
 - Two conditions can give the same result for the input of a test. An interval without an end keeps it when its start

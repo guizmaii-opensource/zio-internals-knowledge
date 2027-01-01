@@ -155,6 +155,10 @@ an array of references such as `Array[String]`. A fallback has to catch both.
 `List(1, 0)`. `Chunk.single(1)` has the class tag `Int`, and `:+` keeps it. A result that starts from `Chunk.empty` has
 the tag of references, and keeps the `null` (https://github.com/zio/zio/pull/11865, closed on 2026-12-31).
 
+`filter` returns the chunk itself when every element passes (https://github.com/zio/zio/pull/11847), so the class tag
+stays primitive: `(null +: Chunk[Any](1, 2)).filter(_ => true).toList` gives `List(0, 1, 2)`. We decided not to change
+the cause, and to describe the limit in the scaladoc instead (https://github.com/zio/zio/pull/11970, 2027-01-01).
+
 On Scala.js, every chunk is built with the class tag of references. A test that checks the type of an array needs
 `TestAspect.exceptJS`.
 

@@ -144,3 +144,9 @@ skipped, not only a direct one. The `publish` job of 2.2.0 didn't run because of
 - Compare a failure with the default branch first. The UUIDv7 test of zio-uuid failed with ZIO 2.2.0, but also before
   it: a real bug of zio-uuid that is more frequent when generating an ID is faster.
 - Set `user.email` in each new clone. A clone outside the workspace gets the global address of the machine.
+- Run the formatter before each push, also for a change in a comment. A wrongly wrapped scaladoc failed the CI of
+  https://github.com/zio/zio-http/pull/4629 (2027-01-01).
+- A service started from a `latest` image can break a PR that didn't touch it: the AWS emulator of zio-aws did. Compare
+  the versions in the logs of the last green run and of the failed one.
+- If a forked test JVM dies before it connects, sbt waits forever without any message. Run the tests with
+  `set <project> / Test / fork := false`.

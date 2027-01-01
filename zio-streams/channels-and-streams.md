@@ -8,7 +8,8 @@ layer per chunk only to read their by-name parameters once (#11726), and more di
 allocation (#11732).
 
 - To read by-name parameters once per run: `ZStream.suspend` / `ZChannel.suspend`.
-- To run an effect once, then stream: `ZStream.unwrap(zio.map(f))`, a single fold with no per-chunk cost.
+- To run an effect once, then stream: `ZStream.unwrap(zio.map(f))`, a single fold with no per-chunk cost. But not when
+  `zio` is an effect of the user: see "`unwrap` doesn't close the resources opened downstream" below.
 - To hold a resource open while the stream runs: `ZChannel.acquireReleaseWith(acquire)(release)(use)`. It releases
   when the channel ends (success, failure or interruption) and adds no per-chunk layer. `ZStream.acquireReleaseWith(..)
   .flatMap` and `ZStream.scoped(..).flatMap` are `concatMap`s too: they do not need the layer to keep the scope open
@@ -247,6 +248,21 @@ example with and without a `map` before the `flatMap`: only the version with `ma
 - https://github.com/zio/zio/pull/10343 and https://github.com/zio/zio/pull/10760 changed this code and were reverted.
   Kyri asked for the hand-over to be redone "in a proper way" (https://github.com/zio/zio/pull/10855).
 
+### `unwrap` doesn't close the resources opened downstream (2027-01-01)
+
+`fromZIO(zio).flatMap(f)` and `unwrap(zio.map(f))` don't do the same. The layer of `flatMap` closes the finished
+substreams downstream before `zio` runs, since https://github.com/zio/zio/pull/11977. `unwrap` has no such layer. In
+`(query(1) ++ query(2)).map(f).flatMap(resource)`, the second query then runs while the first resource is open, and
+hangs if both need the same permit.
+
+- https://github.com/zio/zio/pull/11837 replaced the first form with the second in `whenZIO`, `whenCaseZIO`,
+  `fromIteratorZIO`, `fromJavaIteratorZIO` and `fromJavaStreamZIO`, and brought the hang back.
+  https://github.com/zio/zio/pull/12158 restores them. No test had failed.
+- Before removing a `flatMap` layer around an effect of the user, test the order of the events: "query 1", "open 1",
+  "close 1", "query 2", "open 2", "close 2". A stream alone doesn't show the difference: it needs the `++` before and
+  the `flatMap` after.
+- An effect that only allocates (`Ref.make`, a buffer) can't wait for a resource, so `unwrap` stays right there.
+
 ### Closing downstream earlier than that closes resources too early (2026-12-30)
 
 https://github.com/zio/zio/pull/12044 (closed on 2026-12-31) tried to fix the order in the cases that are left: inside
@@ -362,6 +378,14 @@ for space in the queue when the scope closes, and the finalizer that shuts the q
   thread, for a fiber that another scheduler thread had to start. With 4 CPUs all threads waited, and CI hung for 60
   minutes. A Mac with more cores hides it: run such a spec once with `-XX:ActiveProcessorCount=4` in
   `Test / javaOptions`.
+
+## A function that throws never builds the fold around its effect (2027-01-01)
+
+In `latch.succeedUnit *> f(a).foldCauseZIO(...)`, `f(a)` is called to build the effect on which `foldCauseZIO` is then
+called. If `f` throws, there is no fold: nobody sees the defect. `mapZIOParUnordered` dropped the element that way, and
+the stream succeeded (2.1.28 and 2.2.0, https://github.com/zio/zio/pull/12156). Write
+`(latch.succeedUnit *> f(a)).foldCauseZIO(...)`: the argument of `*>` is by name, so the exception becomes a defect
+inside the fold. Test every operator that takes an effectful function with one that throws instead of failing.
 
 ## Work done in the loop of a channel delays an interruption (2026-12-31)
 
