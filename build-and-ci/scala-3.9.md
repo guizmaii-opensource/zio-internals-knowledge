@@ -39,7 +39,7 @@ To check a jar: look in the constant pool of its classes for names that start wi
 ## No `-Ybackend-parallelism` on Scala 3 (2027-01-01)
 
 It's experimental in 3.9, and off by default. With `-Ybackend-parallelism:4`, 3.9.0 crashed once in the CI of
-https://github.com/zio/zio/pull/11909: "error while loading MethodHandle", while the same module compiled in another job.
+https://github.com/zio/zio/pull/11909: "error while loading MethodHandle". The same module compiled in another job.
 Other crashes are known, and won't be fixed in 3.9: https://github.com/scala/scala3/issues/27215.
 
 ## What inlining would bring (study of 2027-01-01, speed not measured yet)
