@@ -284,6 +284,9 @@ After these checks, a separate reviewer who only gets the PR, and not our conclu
 that is done the PR stays a draft. On the first day it found a worse race in https://github.com/zio/zio/pull/11943 and
 untested lines in https://github.com/zio/zio/pull/11949.
 
+**Then request both khajavi (Milad) and plokhotnyuk (Andriy), on every PR** (Jules, 2027-01-02, on
+https://github.com/zio/zio-json/pull/1835). In that order: the checks and the separate review come before the request.
+
 ## Tests: simple and written out (2026-12-28)
 
 Jules prefers simple, verbose tests over smart, concise ones: one behaviour per test, a literal input and a literal
