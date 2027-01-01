@@ -150,3 +150,9 @@ skipped, not only a direct one. The `publish` job of 2.2.0 didn't run because of
   the versions in the logs of the last green run and of the failed one.
 - If a forked test JVM dies before it connects, sbt waits forever without any message. Run the tests with
   `set <project> / Test / fork := false`.
+
+## A queued run that GitHub doesn't list (2027-01-01)
+
+Filtering the runs by commit can miss a queued run for a long time. Closing and reopening a PR to get a run then cancels
+the hidden one. First list all the queued runs: `gh api "repos/zio/zio/actions/runs?status=queued"`. The CI of a branch
+also runs one at a time: a new run stays `pending` until the old one ends, so cancel the outdated one.

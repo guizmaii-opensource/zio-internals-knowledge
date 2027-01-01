@@ -362,6 +362,14 @@ All the tests passed in both cases.
   five operators. Before a merge, read what the PRs merged since the branch started changed in the same code.
 - **Don't merge a description that says "being measured again".** Measure first, or remove the row.
 
+### Regressions in a release (2027-01-01)
+
+- **To say "since version X", run the same program on the two releases**: `scala-cli run X.scala --dep dev.zio::zio:V`.
+  `series/2.x` has changes that no release has.
+- **A rare failure needs many runs before you compare versions.** 0 and 2 failures in 12,000 runs looked like a
+  regression. With 160,000 runs, the older version had the same bug.
+- **Search the open PRs as well as the issues** before you build a fix. Somebody had already fixed the packed chunks.
+
 ### Which line of a condition a test reaches (2026-12-31)
 
 - Two conditions can give the same result for the input of a test. An interval without an end keeps it when its start

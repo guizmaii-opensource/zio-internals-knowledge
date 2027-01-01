@@ -36,6 +36,25 @@ Check them again when 2.13.19 is out.
 
 To check a jar: look in the constant pool of its classes for names that start with `scala/` and contain `$$anon$`.
 
+## No `-Ybackend-parallelism` on Scala 3 (2027-01-01)
+
+It's experimental in 3.9, and off by default. With `-Ybackend-parallelism:4`, 3.9.0 crashed once in the CI of
+https://github.com/zio/zio/pull/11909: "error while loading MethodHandle", while the same module compiled in another job.
+Other crashes are known, and won't be fixed in 3.9: https://github.com/scala/scala3/issues/27215.
+
+## What inlining would bring (study of 2027-01-01, speed not measured yet)
+
+| Option | Safe to publish | Code size, core / streams |
+|---|---|---|
+| `-opt` | yes | -3.4% / -3.6% (3.9.0) |
+| `-opt-inline:<sources>`: the files of the module only | streams yes; core crashes the 3.9.0 compiler | +12.9% / +47.0% (3.9.1-RC1) |
+| `-opt-inline:zio.**` | no: copies internal code of core into streams | +13.9% / +53.7% (3.9.1-RC1) |
+| `<sources>` and `scala.**` | no: see above | +27.6% / +52.1% (3.9.1-RC1) |
+
+- `!x` doesn't take anything out of `<sources>`. Use `zio.stream.**,!zio.stream.X`, or `@noinline`.
+- `@inline` does nothing on Scala 3 without `-opt-inline`.
+- Publish from a clean build: an incremental one gave different bytecode with plain `-opt`.
+
 ## Moving to 3.9.1
 
 - 3.9.1-RC1 needs Scala Native 0.5.13 or later. It has the same TASTy version as 3.9.0.

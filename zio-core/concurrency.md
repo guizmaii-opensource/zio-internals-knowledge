@@ -85,7 +85,14 @@ From the work on `ZIO#timeoutTo` (https://github.com/zio/zio/pull/11869):
   review showed new hangs: a submitted task needs a free thread, and a worker of another `ZScheduler` that submits puts
   the task in its own queue. The second version leaves `interruptAs` alone: when `runOrFork` returns, the worker gives
   its `nextRunnable` to the other workers.
+- **A plain `fiber.interrupt` had the hang too**, for the fiber that `timeout` starts: its end resumes the caller of
+  `timeout` in the `nextRunnable` of the interrupting thread. So `interruptAs` also gives it away when the interrupted
+  fiber has ended. The first description said that only `runOrFork` was concerned, without a test of the other case.
 - **A test that blocks a scheduler thread** needs another free one. Run the tests of such a spec one after the other.
+- **`race` doesn't wait for its two effects when it is interrupted** (https://github.com/zio/zio/issues/12111), and
+  `timeout` doesn't either. Code around it that closes a scope can then run while an effect still opens a resource.
+  `flatMapParSwitch` uses `race`, and loses the finalizer of an inner stream about once in 10,000 to 30,000 runs, in
+  2.1.28 and 2.2.0. That `race` is the cause comes from reading the code: not verified.
 - **Only `Clock.ClockLive` may use its scheduler directly.** `TestClock` or a user's clock must go through `sleep`.
 - A fiber forked in the global scope outlives an interrupted caller: check what is left in the scheduler's queue.
 - A supervisor set with `supervised` also sees the end of the caller: track fiber ids, not counts.

@@ -337,6 +337,11 @@ a fiber that waits for something never ends. About 20 operators are affected, `b
 - **`buffer*` and the `toQueue*` family:** the fiber offers to a full queue. The queue's shutdown is registered before
   the fork, so it only runs after the wait for the fiber. Registering it after the fork should fix it (not tried yet).
 
+**When you make one side of a hand-over interruptible, look at who waits for its answer.** The first version of the fix
+let the source stop in `awaitRead`. Its reader, in the same region, then waited forever for the next element: finite
+streams that used to end hung in one run out of three, in a pipeline with `flattenStreamsPar`. All the tests passed. A
+separate reviewer found it with a pipeline that reads its input, run many times.
+
 https://github.com/zio/zio/pull/12161 makes only the waits of the first two interruptible. Making the whole fiber
 interruptible is wrong: it also interrupts the effect of the source that is running, which the region protects.
 

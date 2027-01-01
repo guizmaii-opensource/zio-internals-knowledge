@@ -173,6 +173,22 @@ The chunk made by `toPackedByte` wasn't serializable: https://github.com/zio/zio
 the start of the chunk again. Ask for a new `chunkIterator`. `changesWith` lost elements because of this
 (https://github.com/zio/zio/pull/11733). Test each loop over a chunk with `Chunk.fromIterable(Vector(...))`.
 
+## A sink that can stop inside a chunk must read it by index (2027-01-01)
+
+Under `transduce`, such a sink runs again on what is left of the chunk, and asks for a new `chunkIterator` each time.
+Some iterators are expensive to create: the one of an `updated` chunk copies the chunk, and the one of a chunk made with
+`++`, `:+` or `+:` rebuilds its pieces. With small groups, the time then grows much faster than the chunk.
+
+- https://github.com/zio/zio/pull/11734 brought this to `collectAllUntilZIO`, `foldZIO` and `foreachWhile` in 2.2.0.
+  40,000 elements in groups of 10, in a chunk made with `++`: 9 ms with 2.1.28, 87 ms with 2.2.0.
+- https://github.com/zio/zio/pull/12162 reads `chunk(i)` instead. Benchmark such a sink with `transduce`, small groups
+  and a `++` chunk. A plain `run` on array chunks doesn't show the cost.
+
+**The iterator of a part of a packed chunk is too short** (`toPackedByte`, `toPackedInt`, `toPackedLong`):
+`sliceIterator` passes a length where an end index is expected. Operators that use the iterator lose elements without an
+error. The bug is old, but each operator moved to `chunkIterator` gets it too. Fix by shawjef3:
+https://github.com/zio/zio/pull/12114.
+
 ## `Iterator#slice` is slow on an array (2026-12-31, https://github.com/zio/zio/pull/12079)
 
 In the Scala 2.13 library (Scala 3 uses it too), `slice(from, until)` on the iterator of an array calls `next()` for
