@@ -291,6 +291,19 @@ https://github.com/zio/zio-json/pull/1835). In that order: the checks and the se
 repositories and the PRs of contributors too. A two-line correction of https://github.com/zio/zio/pull/12114 was wrong
 twice, and only the separate review saw the second mistake (https://github.com/zio/zio/pull/12195).
 
+## Reviewing someone else's PR: look for a better way (2027-01-02)
+
+Jules: reading, testing and benchmarking the code aren't enough. "What you also need to do is looking for different
+solutions. Can we do better? Can we find a better way?"
+
+1. Validate the solution: correct, tested, measured.
+2. Before reading the solution, write down from the issue alone how you would fix it.
+3. Compare: root cause or symptom, other places with the same problem, simpler code, an existing helper, fewer
+   allocations, a more general fix, and how cats-effect, fs2, Kyo or the JDK do it.
+4. Build the best alternative, and run the PR's tests on it.
+5. Propose it only when it's really better, with its code and the reason. If the PR's way is the best, say which other
+   ways you compared.
+
 ## Tests: simple and written out (2026-12-28)
 
 Jules prefers simple, verbose tests over smart, concise ones: one behaviour per test, a literal input and a literal
