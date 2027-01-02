@@ -366,8 +366,8 @@ second for 4,000 nested interruptions.
 
 `sizeCompare`, `isEmpty` or `head`, and then `iterator`, read the collection twice. A view can change between the two,
 and a cursor has only one iterator: `ZIO.foreach` lost its first element since 2.1.25, with no error. Ask one iterator
-for everything: `hasNext`, `next`, `hasNext`. Test with an `Iterable` that always returns the same iterator, with one and
-with three elements.
+for everything: `hasNext`, `next`, `hasNext`. Test with an `Iterable` that always returns the same iterator, with one
+and with three elements.
 
 We first kept `sizeCompare` because we thought it allocates about 40 bytes less. JMH says the opposite, per call against
 `series/2.x`: one iterator allocates 16 bytes less from two elements on, and the same for one. `foreach` on an empty
