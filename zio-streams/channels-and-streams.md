@@ -526,5 +526,5 @@ interruptible.
 ## An element whose fiber is really interrupted (2027-01-02, https://github.com/zio/zio/pull/12126)
 
 `ZIO.interrupt` only fails with an interruption, so `catchAllCause` sees it. After a real interruption
-(`tellInterrupt`), `catchAllCause` doesn't run. `mapZIOPar` then fails with an empty cause, and `mapZIOParUnordered` drops the element and
-succeeds. Test both kinds.
+(`tellInterrupt`), `catchAllCause` doesn't run. `mapZIOPar` then fails with an empty cause, and `mapZIOParUnordered`
+drops the element and succeeds. Test both kinds.

@@ -58,8 +58,9 @@
 
 When the last user of a shared layer releases it, its entry stays in the `MemoMap`. A fallback that needs the same layer
 then gets a closed resource: `(shared >>> failing).orElse(shared >>> other)`. This is so on 2.1.28 and 2.2.0. A
-prototype that removes the entry on the last release is in the review of https://github.com/zio/zio/pull/12082. Two questions are
-open: another fiber can build the layer again while the old resource still closes, and "built once" gets an exception.
+prototype that removes the entry on the last release is in the review of https://github.com/zio/zio/pull/12082. Two
+questions are open: another fiber can build the layer again while the old resource still closes, and "built once" gets
+an exception.
 
 ## A close with several steps needs `ensuring`, not `*>` (2027-01-02, https://github.com/zio/zio/pull/12142)
 
