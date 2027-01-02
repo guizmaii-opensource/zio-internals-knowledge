@@ -43,3 +43,12 @@ side that is behind from the end of its window, so it can skip the only overlap,
 `map`, `check`, `modifyDelay` and `collectWhile` carry nearly all the gain. Changing the effectful ones too
 (`foldZIO`, `checkZIO`, `&&`) wasn't measurable, and needed a second helper and more tests. `Schedule.Interval` has no
 `equals`: compare its `start` and `end` in tests.
+
+## Windows, clock changes and empty intervals (2027-01-02)
+
+- `&&` steps a calendar schedule at the end of a window. The offset of that moment is the one from before a clock
+  change, so the next window can be one hour wrong. Take the offset from the zone rules, at the computed time:
+  https://github.com/zio/zio/pull/12172
+- `Interval(at, at)` has no length, so it counts as empty, but it means "run at this moment". `Interval.empty` should
+  never be in an `Intervals`. Changing `nonEmpty` to accept the first one made `intersectWith` loop forever:
+  https://github.com/zio/zio/pull/12146

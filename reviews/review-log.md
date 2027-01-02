@@ -183,3 +183,20 @@ Our reviews of contributors' PRs on 2027-01-02, what each one had missed:
 | https://github.com/zio/zio/pull/12159 | No test caught a simpler version that was wrong |
 | https://github.com/zio/zio/pull/12169 | GZIP streams, whose `available` is always 1 (only found in a second look) |
 | https://github.com/zio/zio/pull/12181 | A third place with the same check, and two callers that relied on the old behaviour |
+| https://github.com/zio/zio/pull/12116 | `foldWhileZIO` can return an `Exit`, so code runs too early; `Chunk.unfoldZIO` has the same stack overflow |
+| https://github.com/zio/zio/pull/12120 | Compiled code fails: static methods of a public trait are gone |
+| https://github.com/zio/zio/pull/12121 | `final` on a method that was abstract breaks every subclass |
+| https://github.com/zio/zio/pull/12122 | The report loses the outer label |
+| https://github.com/zio/zio/pull/12123 | Texts of 2,000 to 10,000 lines lose their diff |
+| https://github.com/zio/zio/pull/12127 | A `lazy val` read from another thread can hang on Scala 2 |
+| https://github.com/zio/zio/pull/12132 | `head` fails on a view that becomes empty after `sizeCompare` |
+| https://github.com/zio/zio/pull/12137 | `nonFlaky` doesn't count the repeat that fails |
+| https://github.com/zio/zio/pull/12139 | The test passes with a broken version |
+| https://github.com/zio/zio/pull/12144 | A late run that ends exactly on a beat |
+| https://github.com/zio/zio/pull/12146 | A new endless loop in `intersectWith` |
+| https://github.com/zio/zio/pull/12148 | The warning isn't cancelled when `adjust` is interrupted, and a test was possible |
+| https://github.com/zio/zio/pull/12164 | A new version of the plugin makes the script unnecessary |
+| https://github.com/zio/zio/pull/12166 | By-name and singleton conversions get worse on Scala 3 |
+| https://github.com/zio/zio/pull/12170 | A failing suite in first place hides the others |
+| https://github.com/zio/zio/pull/12172 | `&&` is one hour wrong at a clock change |
+| https://github.com/zio/zio/pull/12179 | A flag check that is always true |

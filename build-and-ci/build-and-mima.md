@@ -152,3 +152,12 @@ Found by loading the build with sbt 2.1.4, not finished:
 ZIO's JVM artifact also runs on Android. `Runtime.version()` doesn't exist there and crashed every app at startup
 with 2.1.28; `java.specification.version` is `0.9`; `Thread.onSpinWait` only exists since API 33. Before using a JDK
 method that ZIO doesn't call yet, check it in the Android reference. CI has no Android job.
+
+## A body for a method that was abstract (2027-01-02, https://github.com/zio/zio/pull/12121)
+
+Every subclass that works today defines the method. If the new one is `final`, a compiled subclass fails with
+`IncompatibleClassChangeError`, and its source doesn't compile. Without `final`, compiled subclasses work, and only a
+subclass that wrote `def` without `override` has to change. We keep such a source break for ZIO 3.0.0.
+
+Moving the methods of a public trait to a parent trait removes the static `name$` methods, so compiled code fails with
+`NoSuchMethodError`: https://github.com/zio/zio/pull/12120. `mimaChecks` doesn't check `zio-test-refined`.

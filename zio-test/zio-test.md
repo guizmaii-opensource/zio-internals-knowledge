@@ -142,3 +142,27 @@ suggested such a test in a review after running it on the JVM only. In `shared`,
 
 A suggested test must also fail on the old code. `assertTrue(option.isEmpty) || assertTrue(option.get == 1)` didn't,
 probably because `assertTrue` handles `option.get` itself (not verified).
+
+## Macros: flags, by-name conversions and singletons on Scala 3 (2027-01-02)
+
+- `(symbol.flags & Flags.X) != Flags.EmptyFlags` is always `true` for a method. Use
+  `quotes.reflect.FlagsMethods.is(symbol.flags)(Flags.X)`; a plain `.is` finds the `is` of zio-test.
+  https://github.com/zio/zio/pull/12179
+- To show the value and not its implicit conversion, only skip the conversions that the compiler inserted. By-name
+  parameters and singleton types need their own tests: https://github.com/zio/zio/pull/12166
+- On both Scala versions, `assertTrue` with `is` doesn't work inside a `match`, in a guard or in a case body:
+  https://github.com/zio/zio/pull/12149
+
+## The JUnit runners (2027-01-02)
+
+- JUnit 4 evaluates the suites twice: for the description, and for the run. What fails only in the run (a finalizer, a
+  timeout of `aspects`) is best taken from the events of `TestExecutor`: https://github.com/zio/zio/pull/12171
+- JUnit 5 drops a class or a suite without tests. Reading the suites with `foreach(...).ignore` stops at the first one
+  that fails, so a failing suite in first place hides all the others: https://github.com/zio/zio/pull/12170
+- Wrapping a spec for a label: `Spec.multiple(Chunk.single(spec))` keeps the outer label in the report:
+  https://github.com/zio/zio/pull/12122
+
+## A match on `TestClock.Test` needs a second case (2027-01-02)
+
+`testClock.flatMap { case clock: TestClock.Test => ... }` is a fatal "match may not be exhaustive" on Scala 2.13. Add
+`case _`. A test written with scala-cli alone doesn't show it, so compile a proposed test in ZIO's own build.

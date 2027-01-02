@@ -528,3 +528,13 @@ interruptible.
 `ZIO.interrupt` only fails with an interruption, so `catchAllCause` sees it. After a real interruption
 (`tellInterrupt`), `catchAllCause` doesn't run. `mapZIOPar` then fails with an empty cause, and `mapZIOParUnordered`
 drops the element and succeeds. Test both kinds.
+
+The same case in `mapZIOParUnordered` has no fix yet: https://github.com/zio/zio/issues/12199. The handler of
+`foldCauseZIO`, which tells the stream how the element ended, doesn't run in a fiber that is interrupted from outside.
+So the element is lost and the stream succeeds.
+
+## `timeout` while a stream acquires (2027-01-02, https://github.com/zio/zio/issues/12200)
+
+`ZStream#timeout` doesn't wait for a pull that is still acquiring when the stream is interrupted. With
+`ZIO.acquireRelease`, this is safe: the finalizer is added in the same uninterruptible step, and a closed scope runs it
+at once. `ZChannel.acquireReleaseOutWith` registers its finalizer after the acquisition, so the resource stays open.
