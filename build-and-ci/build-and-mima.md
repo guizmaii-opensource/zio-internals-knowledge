@@ -161,3 +161,18 @@ subclass that wrote `def` without `override` has to change. We keep such a sourc
 
 Moving the methods of a public trait to a parent trait removes the static `name$` methods, so compiled code fails with
 `NoSuchMethodError`: https://github.com/zio/zio/pull/12120. `mimaChecks` doesn't check `zio-test-refined`.
+
+## Run a test on old or broken versions of a file in one build (2027-01-02)
+
+Starting sbt for each version is slow. Instead, copy the file from inside sbt, and put the good copy back at the end:
+
+`eval java.nio.file.Files.copy(<bad copy>, <file>, <replace option>)`, where both paths are
+`java.nio.file.Paths.get("…")` and the option is `java.nio.file.StandardCopyOption.REPLACE_EXISTING`.
+
+Then check that the test fails, and that the file is the good one again.
+
+## Programs that can hang, with scala-cli (2027-01-02)
+
+Write the output to a file, not to a pipe: `timeout` stops scala-cli, but the Java process it started goes on and keeps
+the pipe open. `pkill -f <main class>` then stops it, but it also stops every other shell whose command contains this
+name. Don't name the class in another command at the same time.

@@ -157,3 +157,8 @@ skipped, not only a direct one. The `publish` job of 2.2.0 didn't run because of
 Filtering the runs by commit can miss a queued run for a long time. Closing and reopening a PR to get a run then cancels
 the hidden one. First list all the queued runs: `gh api "repos/zio/zio/actions/runs?status=queued"`. The CI of a branch
 also runs one at a time: a new run stays `pending` until the old one ends, so cancel the outdated one.
+
+## Some repositories release on each merge (2027-01-01, https://github.com/zio/zio-aws)
+
+In zio-aws, each push to `master` makes a tag and a release. Two merges seconds apart computed the same tag twice. Wait
+for the "Tag build" job of the first merge before the second one.

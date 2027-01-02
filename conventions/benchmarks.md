@@ -201,7 +201,8 @@ measured case, also the ones that show nothing.
 
 `flattenMixedChunks` was meant to start with a chunk of primitives, but its first element had the other class tag. So
 the base took the same path as the PR, and the published numbers were about something else. For a benchmark on "A then
-B", check the first element, and check in a test or a log that the base and the PR give the different results you expect.
+B", check the first element, and check in a test or a log that the base and the PR give the different results you
+expect.
 
 ## A gain must show in what a user runs (2026-12-31)
 
@@ -217,3 +218,12 @@ JDK loop turned a loss of about 10% into a gain of 8%. This suggests that the di
 doesn't prove it.
 
 Never let a short measurement run next to a build.
+
+## `unsafeRun` runs on the thread of JMH (2027-01-02, https://github.com/zio/zio/pull/12169)
+
+`BenchmarkUtil.unsafeRun` starts the effect on the calling thread, which isn't a `ZScheduler` worker. The effect stays
+there until it suspends, moves to another executor or yields after 10,240 operations. So a change that only acts on a
+worker, such as `Blocking.signalBlocking()`, does nothing in the benchmark and looks free. For code that depends on the
+thread, start with `ZIO.yieldNow *>`, and add a benchmark with many fibers.
+
+A result that is exactly as fast as the base can mean that the changed code didn't run.
