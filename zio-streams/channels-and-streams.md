@@ -69,6 +69,11 @@ faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the p
 - **`available()` may be one byte too many.** `InflaterInputStream` and `GZIPInputStream` return 1 until the end, and a
   `BufferedInputStream` adds its own bytes to that. Read on the worker only if `available() > chunkSize`, not `>=`
   (https://github.com/zio/zio/pull/12169).
+- **The price of moving each read to the blocking pool** (256 KiB of GZIP, 2.13.18): 5,855 → 1,095 ops/s. A read of 100
+  bytes in memory: 30,460 → 23,711 ops/s. A `ByteArrayInputStream` never blocks, so it can be read on the fiber:
+  twice as fast for 100 bytes. Compare the exact class, because a subclass could block.
+- **Only `attemptBlockingInterrupt` can interrupt a blocked read.** `attemptBlocking` and `Blocking.signalBlocking()`
+  free the worker, but a `timeout` still waits for the read.
 - Put `ready()` inside the suspended effect: `repeatZIOChunkOption` builds its effect once and reruns it.
 - A reused `ByteBuffer` needs `clear()` after each chunk is copied out. `Chunk.fromByteBuffer` restores the position
   but not the limit, so `flip()` alone caps every later read at the size of the last short read. `fromPath` and
@@ -539,9 +544,13 @@ So the element is lost and the stream succeeds.
 `ZIO.acquireRelease`, this is safe: the finalizer is added in the same uninterruptible step, and a closed scope runs it
 at once. `ZChannel.acquireReleaseOutWith` registers its finalizer after the acquisition, so the resource stays open.
 
-## Functions that throw where nobody waits for them (2027-01-02, https://github.com/zio/zio/pull/12156)
+## Functions that throw where nobody waits for them (2027-01-02, https://github.com/zio/zio/issues/12201)
 
 `groupByKey` and `mapZIOParByKey` never end when the key function throws, and neither does `ZChannel.mergeAllWith` when
-the function that merges the done values throws. 2.1.28 has this too. `fromIterableZIO` is still an `unwrap`, so it runs
+the function that merges the done values throws. 2.1.28 has this too. `mergeAllWith` hangs only when the last call
+throws: an exception of an earlier call is lost, with the done value of its channel, and the result is wrong. Look at
+each call of a user function in a forked fiber, and in an error handler: who learns that it threw?
+
+`fromIterableZIO` is still an `unwrap`, so it runs
 its effect before the resources opened downstream are closed, like the constructors of
 https://github.com/zio/zio/pull/12158 did.
