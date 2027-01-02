@@ -335,3 +335,21 @@ two parallel ones.
 Only fibers that hold permits release them, so a semaphore never has more permits than it was made with. A request for
 more waits forever, and so do all the fibers behind it. In 2.3.0 it dies, like a negative number. Tests that made a
 semaphore with 0 permits to keep a fiber waiting have to hold its only permit instead.
+
+## A value that is ready when an interruption arrives (2027-01-02, https://github.com/zio/zio/pull/12181)
+
+`uninterruptibleMask(restore => restore(queue.takeAll).flatMap(store))` can lose the items: the value is ready, and the
+fiber sees the interruption at the end of the `restore` region. https://github.com/zio/zio/pull/12181 (not merged yet)
+keeps the value when it is the last step of the region. The run loop checks for an interruption in three places: the
+start of `evaluateEffect`, the message queue while running, and after an async effect. A fix for one needs all three,
+each with its own test.
+
+The other side of it: `promise.await.onInterrupt(cleanup)` then runs `cleanup` less often, because a completed `await`
+counts as a success. Code that cleans up after its own wait, such as `ReentrantLock#lock` and
+`Semaphore#withPermitsScoped`, needs one more step after the wait: `promise.await.unit.onInterrupt(cleanup)`.
+
+## Comparing interruptors isn't comparing causes (2027-01-02, https://github.com/zio/zio/pull/12119)
+
+The interrupted cause of a fiber can also hold a defect, when the canceler of an `asyncInterrupt` dies. Code that drops
+a repeated interruption must look at the defects too, or it loses one. `Cause#contains` is correct but slow: about one
+second for 4,000 nested interruptions.

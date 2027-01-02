@@ -467,6 +467,10 @@ Its lost finalizer can be reproduced each time: the inner stream acquires slowly
 acquisition. The cause is that an interrupted `race` doesn't wait for its sides
 (https://github.com/zio/zio/issues/12111).
 
+A simpler way without `race`: keep the fibers in a `LinkedHashSet` and interrupt the oldest with `interruptAsFork`. It
+also closes that resource. `ZStream.acquireReleaseWith` never lost it, only `ZChannel.acquireReleaseOutWith` does: to
+test a finalizer, use both.
+
 ## Who sends the last message (2026-12-30, https://github.com/zio/zio/pull/11986)
 
 In `mapOutZIOParUnordered`, a failing element signalled the error first and offered `Failure` to the queue second. The
@@ -511,3 +515,16 @@ An effect per chunk gives the run loop a place to notice an interruption. When t
 as in https://github.com/zio/zio/pull/11748, up to 12 more chunks were read after it. `map` already behaves like this,
 with up to 10. The same goes for the elements of one chunk in `collectZIO` (https://github.com/zio/zio/pull/11815).
 Write it in the description as a release note.
+
+## Stopping the reader early can leave the writer waiting (2027-01-02, https://github.com/zio/zio/pull/12129)
+
+A channel that ends before it has read all its input leaves the fiber that reads the input waiting for a reader. In an
+uninterruptible region nothing ends that wait, so a fix that makes a merge stop earlier can turn a slow program into a
+hang. Try each such change in an uninterruptible region. https://github.com/zio/zio/pull/12161 makes the wait
+interruptible.
+
+## An element whose fiber is really interrupted (2027-01-02, https://github.com/zio/zio/pull/12126)
+
+`ZIO.interrupt` only fails with an interruption, so `catchAllCause` sees it. After a real interruption
+(`tellInterrupt`), `catchAllCause` doesn't run. `mapZIOPar` then fails with an empty cause, and `mapZIOParUnordered` drops the element and
+succeeds. Test both kinds.

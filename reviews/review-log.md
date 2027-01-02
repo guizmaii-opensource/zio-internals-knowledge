@@ -168,3 +168,18 @@ khajavi's reviews of 2026-12-31, all on drafts:
 - https://github.com/zio/zio/pull/11837: a comment named the wrong fiber. The id given to `Queue.unsafe.make` isn't the
   interruptor of a pending `offer`: `Queue.shutdown` uses the id of the fiber that calls it.
 - https://github.com/zio/zio/pull/12050: an effect that is `null` and has to wait must give its permit back.
+
+Our reviews of contributors' PRs on 2027-01-02, what each one had missed:
+
+| PR | Missed |
+|---|---|
+| https://github.com/zio/zio/pull/12110 | `takeN` and `takeBetween` can lose items even when they don't wait |
+| https://github.com/zio/zio/pull/12117 | The fix also corrects a rate that was too high: not described, not tested |
+| https://github.com/zio/zio/pull/12119 | A defect next to the repeated interruption was dropped |
+| https://github.com/zio/zio/pull/12126 | An element whose fiber is really interrupted |
+| https://github.com/zio/zio/pull/12129 | A new hang in an uninterruptible region |
+| https://github.com/zio/zio/pull/12141 | The reference page still described the old behaviour |
+| https://github.com/zio/zio/pull/12142 | The close didn't wait for the items in use after a defect |
+| https://github.com/zio/zio/pull/12159 | No test caught a simpler version that was wrong |
+| https://github.com/zio/zio/pull/12169 | GZIP streams, whose `available` is always 1 (only found in a second look) |
+| https://github.com/zio/zio/pull/12181 | A third place with the same check, and two callers that relied on the old behaviour |

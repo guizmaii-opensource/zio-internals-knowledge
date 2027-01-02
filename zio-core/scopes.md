@@ -53,3 +53,15 @@
   `ZIO.scoped(layer.build.exit *> check)`, not only `provideLayer`, whose own scope hides it.
 - `>+>` combines `self` with `self >>> that` (`ZLayer.ZipWith`, or `++` in one overload), so a change to how `++` and
   `<*>` are built changes it too. List it with them in the description.
+
+## `MemoMap` keeps a layer that is already released (2027-01-02, https://github.com/zio/zio/issues/12191)
+
+When the last user of a shared layer releases it, its entry stays in the `MemoMap`. A fallback that needs the same layer
+then gets a closed resource: `(shared >>> failing).orElse(shared >>> other)`. This is so on 2.1.28 and 2.2.0. A
+prototype that removes the entry on the last release is in the review of https://github.com/zio/zio/pull/12082. Two questions are
+open: another fiber can build the layer again while the old resource still closes, and "built once" gets an exception.
+
+## A close with several steps needs `ensuring`, not `*>` (2027-01-02, https://github.com/zio/zio/pull/12142)
+
+`getAndShutdown *> awaitShutdown` skips the second step when a finalizer dies in the first one. `ZPool` then doesn't
+wait for the items in use, and its background fiber goes on. Test a close with one finalizer that dies.

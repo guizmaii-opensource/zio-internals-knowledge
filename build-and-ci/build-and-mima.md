@@ -86,6 +86,16 @@ APIs that exist on every Scala version the build targets (#9900).
 - When a release job fails after the tag is pushed, check what was actually uploaded to Maven Central before deciding
   to re-tag.
 
+## Releasing several uploads together on the Central Portal (2027-01-02, https://github.com/zio/zio-aws/pull/2083)
+
+An upload with `publishingType=USER_MANAGED` is only checked. It becomes public with
+`POST /api/v1/publisher/deployment/<id>`. So a release in several parts can upload them all, wait until each one is
+`VALIDATED`, and only then publish: when an upload fails, nothing is public. Only tried against a local copy of the API.
+
+- sbt's HTTP client ignores its request timeout: an upload that hangs stops after about twice
+  `sonaUploadRequestTimeout`, without a second try.
+- Java's `HttpRequest` has no timeout by default: set one.
+
 ## The Central Portal limits uploads, and `dev.zio` is one organization (2027-01-02)
 
 - One upload may have at most 1 GB (https://central.sonatype.org/publish/publish-portal-upload/). Larger ones fail with
