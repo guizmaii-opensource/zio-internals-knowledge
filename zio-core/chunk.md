@@ -239,3 +239,10 @@ of 4,096 integers from slices of 10 with `builder ++= slice` took 251 µs with `
 - A `NumericRange` with more than `Int.MaxValue` elements can't be iterated at all, since its iterator reads `length`.
   An ordinary `Range` such as `0 to Int.MaxValue` can, but its `length` throws: no `sizeHint` for it
   (https://github.com/zio/zio/pull/11819).
+
+## `Chunk#last` is slow on Scala 2.12 (2027-01-02, https://github.com/zio/zio/pull/12133)
+
+`Chunk` doesn't override `last`. On Scala 2.13 and 3 it reads one element, on 2.12 it goes through the whole chunk:
+71 µs for 50,000 elements against 0.4 µs. Called for each element of `splitOn`, a test with 12 million characters went
+from 8 seconds to more than 2 minutes, on 2.12 only. Use `chunk(chunk.length - 1)`; `lastOption` and `takeRight` are
+fine. While `series/2.x` builds for 2.12, time a changed loop there too: our measurement on 2.13 alone missed it.

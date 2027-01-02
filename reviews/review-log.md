@@ -209,6 +209,7 @@ Every point of the first reviews was done. What the second look still found ("ou
 |---|---|
 | https://github.com/zio/zio/pull/12120, https://github.com/zio/zio/pull/12122, https://github.com/zio/zio/pull/12139, https://github.com/zio/zio/pull/12146, https://github.com/zio/zio/pull/12164 | One page or Scaladoc still describes the old behaviour |
 | https://github.com/zio/zio/pull/12132 | A collection with only one iterator loses an element without an error (ours) |
+| https://github.com/zio/zio/pull/12133 | `chunk.last` for each element is very slow on Scala 2.12; found by CI, after our approval (ours) |
 | https://github.com/zio/zio/pull/12142 | The wait for the items in use can't be interrupted any more (ours) |
 | https://github.com/zio/zio/pull/12144 | A late run that takes exactly the interval leaves the beat (ours) |
 | https://github.com/zio/zio/pull/12148 | An interruption between scheduling the warning and storing its `cancel` |
