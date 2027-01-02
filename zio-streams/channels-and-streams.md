@@ -71,7 +71,8 @@ faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the p
   (https://github.com/zio/zio/pull/12169).
 - **`attemptBlockingInterrupt` is expensive for each read.** It starts a fiber on the blocking pool and waits for it.
   `attemptBlocking` moves to the blocking pool once, and the next reads stay there until the fiber yields. 256 KiB of
-  GZIP with `attemptBlocking` for each read: 7% to 10% slower than reading on the worker (first rounds).
+  GZIP, on workers, against reading on the worker: -81% with `attemptBlockingInterrupt` (-89% with 64 streams at the
+  same time), -7% to -12% with `attemptBlocking`.
 - Only `attemptBlockingInterrupt` can interrupt a blocked read. With `attemptBlocking` or `Blocking.signalBlocking()`, a
   `timeout` waits for the read.
 - A `ByteArrayInputStream` never blocks, so it can be read on the fiber. Compare the exact class, because a subclass

@@ -181,7 +181,7 @@ Our reviews of contributors' PRs on 2027-01-02, what each one had missed:
 | https://github.com/zio/zio/pull/12141 | The reference page still described the old behaviour |
 | https://github.com/zio/zio/pull/12142 | The close didn't wait for the items in use after a defect |
 | https://github.com/zio/zio/pull/12159 | No test caught a simpler version that was wrong |
-| https://github.com/zio/zio/pull/12169 | GZIP streams, whose `available` is always 1 (only found in a second look) |
+| https://github.com/zio/zio/pull/12169 | GZIP streams, whose `available` is always 1 (only found in a second look): 5 times slower. Approved before the benchmark, so the approval had to be taken back |
 | https://github.com/zio/zio/pull/12181 | A third place with the same check, and two callers that relied on the old behaviour |
 | https://github.com/zio/zio/pull/12116 | `foldWhileZIO` can return an `Exit`, so code runs too early; `Chunk.unfoldZIO` has the same stack overflow |
 | https://github.com/zio/zio/pull/12120 | Compiled code fails: static methods of a public trait are gone |
