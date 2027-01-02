@@ -148,3 +148,11 @@ the same transaction, and a journal without any changed entry is read-only.
 A transaction that waited has one callback in each `TRef` it read. Two of them can run it at the same time, and only the
 one that wins the compare-and-set on `State` commits. The other one must report the result stored in `State.Done`, not
 its own: its writes were dropped (https://github.com/zio/zio/pull/11932).
+
+## A waiter must be masked from its registration to its wait (2027-01-02, https://github.com/zio/zio/pull/12180)
+
+`ReentrantLock#lock` adds the fiber to the waiters, then waits with `onInterrupt(cleanup)`. An interruption between the
+two ends the fiber and leaves it in the queue, and `unlock` later gives the lock to a fiber that has ended. Put both
+steps in one `uninterruptibleMask`, and only the wait in `restore`. A `Supervisor` whose `onEffect` interrupts the fiber
+before its effect number n finds such a gap: run the test for each n. The same shape is in every structure with a queue
+of waiters.

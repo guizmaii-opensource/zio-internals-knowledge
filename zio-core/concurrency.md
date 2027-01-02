@@ -353,3 +353,11 @@ counts as a success. Code that cleans up after its own wait, such as `ReentrantL
 The interrupted cause of a fiber can also hold a defect, when the canceler of an `asyncInterrupt` dies. Code that drops
 a repeated interruption must look at the defects too, or it loses one. `Cause#contains` is correct but slow: about one
 second for 4,000 nested interruptions.
+
+## Read a collection with one iterator only (2027-01-02, https://github.com/zio/zio/pull/12132)
+
+`sizeCompare`, `isEmpty` or `head`, and then `iterator`, read the collection twice. A view can change between the two,
+and a cursor has only one iterator: `ZIO.foreach` lost its first element since 2.1.25, with no error. Ask one iterator
+for everything: `hasNext`, `next`, `hasNext`. We first kept `sizeCompare` because it allocates about 40 bytes less, and
+changed our mind: a lost element is worse. Test with an `Iterable` that always returns the same iterator, with one and
+with three elements.

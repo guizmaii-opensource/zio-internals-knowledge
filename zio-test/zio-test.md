@@ -150,6 +150,8 @@ probably because `assertTrue` handles `option.get` itself (not verified).
   https://github.com/zio/zio/pull/12179
 - To show the value and not its implicit conversion, only skip the conversions that the compiler inserted. By-name
   parameters and singleton types need their own tests: https://github.com/zio/zio/pull/12166
+- Types that depend on a value too: a conversion to `Ops[a.type]`, and a value of an inner class (`outer.inner`). The
+  macro puts another value in, and the type isn't the same any more. Compare the types before splitting the call.
 - On both Scala versions, `assertTrue` with `is` doesn't work inside a `match`, in a guard or in a case body:
   https://github.com/zio/zio/pull/12149
 
@@ -159,6 +161,9 @@ probably because `assertTrue` handles `option.get` itself (not verified).
   timeout of `aspects`) is best taken from the events of `TestExecutor`: https://github.com/zio/zio/pull/12171
 - JUnit 5 drops a class or a suite without tests. Reading the suites with `foreach(...).ignore` stops at the first one
   that fails, so a failing suite in first place hides all the others: https://github.com/zio/zio/pull/12170
+- A failing `TestAspect.beforeAll` has no label at the top of a spec. JUnit refuses an empty segment in a unique id, and
+  the real error is lost. Test a class with a failing aspect, and one where a filter leaves the failing suite out:
+  https://github.com/zio/zio/pull/12170
 - Wrapping a spec for a label: `Spec.multiple(Chunk.single(spec))` keeps the outer label in the report:
   https://github.com/zio/zio/pull/12122
 

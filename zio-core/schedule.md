@@ -52,3 +52,9 @@ side that is behind from the end of its window, so it can skip the only overlap,
 - `Interval(at, at)` has no length, so it counts as empty, but it means "run at this moment". `Interval.empty` should
   never be in an `Intervals`. Changing `nonEmpty` to accept the first one made `intersectWith` loop forever:
   https://github.com/zio/zio/pull/12146
+- A zone can change its clock in the middle of an hour (`Pacific/Chatham`, at 02:45). The end of a window then keeps the
+  old offset up to an hour after the change. Compare with the offset one hour before, not one nanosecond before, and
+  test with Chatham and Lord Howe (a change of 30 minutes) next to Berlin: https://github.com/zio/zio/pull/12172
+- `fixed`: a run that ends on a beat starts again at once. A run that started between two beats and takes exactly the
+  interval doesn't: it waits for the next beat. So `>` and not `>=` for "running behind":
+  https://github.com/zio/zio/pull/12144

@@ -62,7 +62,14 @@ prototype that removes the entry on the last release is in the review of https:/
 questions are open: another fiber can build the layer again while the old resource still closes, and "built once" gets
 an exception.
 
-## A close with several steps needs `ensuring`, not `*>` (2027-01-02, https://github.com/zio/zio/pull/12142)
+## A close in several steps: `exit.flatMap`, not `*>` or `ensuring` (2027-01-02, https://github.com/zio/zio/pull/12142)
 
-`getAndShutdown *> awaitShutdown` skips the second step when a finalizer dies in the first one. `ZPool` then doesn't
-wait for the items in use, and its background fiber goes on. Test a close with one finalizer that dies.
+- `getAndShutdown *> awaitShutdown` skips the second step when a finalizer dies in the first one. `ZPool` then doesn't
+  wait for the items in use, and its background fiber goes on.
+- `getAndShutdown.ensuring(awaitShutdown)` runs the second step, but in an uninterruptible region. A wait in it can't be
+  interrupted any more: `scope.close(exit).timeout(1.second)` never ends while an item is in use. This page advised
+  `ensuring` here at first, and a PR of someone else got the bug through our review.
+- `getAndShutdown.exit.flatMap(exit => awaitShutdown *> exit)` does both. `ensuring` stays right for a step that doesn't
+  wait.
+
+Test a close with one finalizer that dies, and one where the wait is interrupted.

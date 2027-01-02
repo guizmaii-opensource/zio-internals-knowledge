@@ -304,6 +304,11 @@ solutions. Can we do better? Can we find a better way?"
 4. Build the best alternative, and run the PR's tests on it.
 5. Propose it only when it's really better, with its code and the reason. If the PR's way is the best, say which other
    ways you compared.
+6. Code that we propose needs the same separate review as a PR. On 2027-01-02, a second look at 32 updated PRs found 7
+   mistakes, in 5 PRs, in code from our own first reviews: a wait that couldn't be interrupted any more,
+   a schedule off its beat, a clock change in the middle of an hour, two macro cases that no longer compile, and two in
+   the JUnit 5 engine. All the tests passed each time. Ask for each proposal: what could be done before (interrupt,
+   filter, compile) and can't now?
 
 ## Tests: simple and written out (2026-12-28)
 

@@ -200,3 +200,20 @@ Our reviews of contributors' PRs on 2027-01-02, what each one had missed:
 | https://github.com/zio/zio/pull/12170 | A failing suite in first place hides the others |
 | https://github.com/zio/zio/pull/12172 | `&&` is one hour wrong at a clock change |
 | https://github.com/zio/zio/pull/12179 | A flag check that is always true |
+
+### Second look at 32 updated PRs of omarkhan2217 (2027-01-02, evening)
+
+Every point of the first reviews was done. What the second look still found ("ours": in code that we had proposed):
+
+| PR | What the second look found |
+|---|---|
+| https://github.com/zio/zio/pull/12120, https://github.com/zio/zio/pull/12122, https://github.com/zio/zio/pull/12139, https://github.com/zio/zio/pull/12146, https://github.com/zio/zio/pull/12164 | One page or Scaladoc still describes the old behaviour |
+| https://github.com/zio/zio/pull/12132 | A collection with only one iterator loses an element without an error (ours) |
+| https://github.com/zio/zio/pull/12142 | The wait for the items in use can't be interrupted any more (ours) |
+| https://github.com/zio/zio/pull/12144 | A late run that takes exactly the interval leaves the beat (ours) |
+| https://github.com/zio/zio/pull/12148 | An interruption between scheduling the warning and storing its `cancel` |
+| https://github.com/zio/zio/pull/12166 | Conversions whose type depends on the value no longer compile (ours) |
+| https://github.com/zio/zio/pull/12169 | The next steps of the stream run on the blocking pool, and the description didn't say it |
+| https://github.com/zio/zio/pull/12170 | A failing `beforeAll`, and a filter that leaves the failing suite out (ours) |
+| https://github.com/zio/zio/pull/12172 | A clock change in the middle of an hour (ours) |
+| https://github.com/zio/zio/pull/12180 | An interruption between joining the queue and waiting |
