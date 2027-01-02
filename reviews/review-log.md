@@ -218,3 +218,12 @@ Every point of the first reviews was done. What the second look still found ("ou
 | https://github.com/zio/zio/pull/12170 | A failing `beforeAll`, and a filter that leaves the failing suite out (ours) |
 | https://github.com/zio/zio/pull/12172 | A clock change in the middle of an hour (ours) |
 | https://github.com/zio/zio/pull/12180 | An interruption between joining the queue and waiting |
+
+A third look at the seven PRs with new code still found two regressions, both hidden by green tests:
+
+| PR | What the third look found |
+|---|---|
+| https://github.com/zio/zio/pull/12142 | The finalizers after the first one can't be interrupted, and a defect is lost (ours) |
+| https://github.com/zio/zio/pull/12170 | A failing suite is reported as successful (ours), and two equal labels stop the whole run |
+
+The question that found them: what worked before this PR, or before the last change, and no longer does?

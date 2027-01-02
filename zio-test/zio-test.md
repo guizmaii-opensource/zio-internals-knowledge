@@ -164,6 +164,10 @@ probably because `assertTrue` handles `option.get` itself (not verified).
 - A failing `TestAspect.beforeAll` has no label at the top of a spec. JUnit refuses an empty segment in a unique id, and
   the real error is lost. Test a class with a failing aspect, and one where a filter leaves the failing suite out:
   https://github.com/zio/zio/pull/12170
+- JUnit 5 refuses the discovery of **all** classes when two descriptors have the same unique id, for example a test
+  and a suite with the same label. Look for the id before adding a descriptor.
+- "No descriptor found" doesn't mean "filtered out": an aspect around an only child changes the ids. Report what isn't
+  found, and drop only what a filter is known to have removed.
 - Wrapping a spec for a label: `Spec.multiple(Chunk.single(spec))` keeps the outer label in the report:
   https://github.com/zio/zio/pull/12122
 

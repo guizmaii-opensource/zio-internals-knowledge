@@ -62,14 +62,27 @@ prototype that removes the entry on the last release is in the review of https:/
 questions are open: another fiber can build the layer again while the old resource still closes, and "built once" gets
 an exception.
 
-## A close in several steps: `exit.flatMap`, not `*>` or `ensuring` (2027-01-02, https://github.com/zio/zio/pull/12142)
+## A close in several steps: neither `*>` nor `ensuring` (2027-01-02, https://github.com/zio/zio/pull/12142)
 
 - `getAndShutdown *> awaitShutdown` skips the second step when a finalizer dies in the first one. `ZPool` then doesn't
   wait for the items in use, and its background fiber goes on.
 - `getAndShutdown.ensuring(awaitShutdown)` runs the second step, but in an uninterruptible region. A wait in it can't be
   interrupted any more: `scope.close(exit).timeout(1.second)` never ends while an item is in use. This page advised
   `ensuring` here at first, and a PR of someone else got the bug through our review.
-- `getAndShutdown.exit.flatMap(exit => awaitShutdown *> exit)` does both. `ensuring` stays right for a step that doesn't
-  wait.
+- `getAndShutdown.exit.flatMap(exit => awaitShutdown *> exit)` runs both, but loses the defect of the first step when
+  the wait is interrupted. This page advised it too.
+- This one runs both, keeps both interruptible, and keeps both causes (`*>` between two `Exit`s combines them):
 
-Test a close with one finalizer that dies, and one where the wait is interrupted.
+```scala
+def runBoth(first: UIO[Unit], second: UIO[Unit]): UIO[Unit] =
+  ZIO.uninterruptibleMask { restore =>
+    restore(first).exit.flatMap(exit1 => restore(second).exit.flatMap(exit2 => exit1 *> exit2))
+  }
+```
+
+`ensuring` stays right for a step that runs no user code and doesn't wait. A recursive close needs the same care at each
+level: with `finalizer.ensuring(closeTheNextOne)`, only the finalizer of the first item can be interrupted, and a
+`timeout` inside the other ones has no effect.
+
+Test a close with one finalizer that dies, one where the wait is interrupted, both together, and an interruption during
+the finalizer of the second item.
