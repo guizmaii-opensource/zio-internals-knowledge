@@ -284,8 +284,9 @@ After these checks, a separate reviewer who only gets the PR, and not our conclu
 that is done the PR stays a draft. On the first day it found a worse race in https://github.com/zio/zio/pull/11943 and
 untested lines in https://github.com/zio/zio/pull/11949.
 
-**Then request both khajavi (Milad) and plokhotnyuk (Andriy), on every PR** (Jules, 2027-01-02, on
-https://github.com/zio/zio-json/pull/1835). In that order: the checks and the separate review come before the request.
+**Then request the review: khajavi (Milad) on ZIO PRs, plokhotnyuk (Andriy) only on zio-json PRs**, next to khajavi
+(Jules, 2027-01-02: "Andriy only reviews zio-json PRs. Milad reviews mostly ZIO ones"). In that order: the checks and the
+separate review come before the request.
 
 **Every PR gets a separate review, and every new version of it** (Jules, 2027-01-02): small ones, backports, other
 repositories and the PRs of contributors too. A two-line correction of https://github.com/zio/zio/pull/12114 was wrong
