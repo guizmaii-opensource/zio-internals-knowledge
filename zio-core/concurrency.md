@@ -36,6 +36,14 @@ Check a fix with `nonFlaky(1000)` or more, locally, and don't keep that in the c
 `TestAspect.repeats(n)` alone doesn't repeat a test: it only sets the count that `nonFlaky` without a number uses. Look
 for `repeated: 3000` in the log. To check that a test always notices broken code, use `failing @@ nonFlaky(3000)`.
 
+**A test that interrupts a fiber and counts it: signal "started" inside the effect that has the finalizer**
+(2027-01-02, https://github.com/zio/zio/pull/12129). In `started.succeed(()) *> ZIO.never.onInterrupt(count)`, the
+other fiber can interrupt between the two, before the finalizer exists. That test failed after 320 to 1,304 repeats.
+`(started.succeed(()) *> ZIO.never).onInterrupt(count)` passed 2,000 repeats with Scala 2.12, 2.13 and 3.
+
+Before approving a new test that interrupts or races, repeat it with `nonFlaky(2000)`. One green CI run and two reviews
+didn't show this one.
+
 A stream runs in its own fiber, so interrupting it from another one arrives late in some runs. To interrupt it at an
 exact point, let it interrupt itself (`interruptSelf` in `ZStreamSpec`): https://github.com/zio/zio/pull/12049.
 

@@ -177,7 +177,7 @@ Our reviews of contributors' PRs on 2027-01-02, what each one had missed:
 | https://github.com/zio/zio/pull/12117 | The fix also corrects a rate that was too high: not described, not tested |
 | https://github.com/zio/zio/pull/12119 | A defect next to the repeated interruption was dropped |
 | https://github.com/zio/zio/pull/12126 | An element whose fiber is really interrupted |
-| https://github.com/zio/zio/pull/12129 | A new hang in an uninterruptible region |
+| https://github.com/zio/zio/pull/12129 | A new hang in an uninterruptible region; later: the new test is flaky, seen only when all tests ran |
 | https://github.com/zio/zio/pull/12141 | The reference page still described the old behaviour |
 | https://github.com/zio/zio/pull/12142 | The close didn't wait for the items in use after a defect |
 | https://github.com/zio/zio/pull/12159 | No test caught a simpler version that was wrong |
