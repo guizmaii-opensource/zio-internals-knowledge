@@ -69,11 +69,13 @@ faster at chunk sizes 16 and 4,096. Two single-loop versions, which copied the p
 - **`available()` may be one byte too many.** `InflaterInputStream` and `GZIPInputStream` return 1 until the end, and a
   `BufferedInputStream` adds its own bytes to that. Read on the worker only if `available() > chunkSize`, not `>=`
   (https://github.com/zio/zio/pull/12169).
-- **The price of moving each read to the blocking pool** (256 KiB of GZIP, 2.13.18): 5,855 → 1,095 ops/s. A read of 100
-  bytes in memory: 30,460 → 23,711 ops/s. A `ByteArrayInputStream` never blocks, so it can be read on the fiber:
-  twice as fast for 100 bytes. Compare the exact class, because a subclass could block.
-- **Only `attemptBlockingInterrupt` can interrupt a blocked read.** `attemptBlocking` and `Blocking.signalBlocking()`
-  free the worker, but a `timeout` still waits for the read.
+- **`attemptBlockingInterrupt` is expensive for each read.** It starts a fiber on the blocking pool and waits for it.
+  `attemptBlocking` moves to the blocking pool once, and the next reads stay there until the fiber yields. 256 KiB of
+  GZIP with `attemptBlocking` for each read: 7% to 10% slower than reading on the worker (first rounds).
+- Only `attemptBlockingInterrupt` can interrupt a blocked read. With `attemptBlocking` or `Blocking.signalBlocking()`, a
+  `timeout` waits for the read.
+- A `ByteArrayInputStream` never blocks, so it can be read on the fiber. Compare the exact class, because a subclass
+  could block.
 - Put `ready()` inside the suspended effect: `repeatZIOChunkOption` builds its effect once and reruns it.
 - A reused `ByteBuffer` needs `clear()` after each chunk is copied out. `Chunk.fromByteBuffer` restores the position
   but not the limit, so `flip()` alone caps every later read at the size of the last short read. `fromPath` and
