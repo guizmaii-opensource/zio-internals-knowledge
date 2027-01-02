@@ -95,6 +95,12 @@ fiber is never woken. Let both sides recover (`catchAllCause`), so that only the
 versions of https://github.com/zio/zio/pull/11944 passed all of its tests: test two waiting fibers, a failure while a
 fiber waits, and the interruption of a waiting fiber.
 
+## `checkAll` with `Gen.elements` checks one value (2027-01-02)
+
+`Gen.elements(a, b, c)` gives one random value, so `checkAll` runs the test once, with one of them. Use
+`Gen.fromIterable(List(a, b, c))` to run it with all. The first version of https://github.com/zio/zio/pull/12196 passed
+on ZIO 2.2.0, where it had to fail, for this reason: run a new test on the old version before you trust it.
+
 ## Tests that need the garbage collector (2026-12-29)
 
 - To test that something can be collected, hold it in a `WeakReference` and call `System.gc()` until it's cleared, with

@@ -287,6 +287,10 @@ untested lines in https://github.com/zio/zio/pull/11949.
 **Then request both khajavi (Milad) and plokhotnyuk (Andriy), on every PR** (Jules, 2027-01-02, on
 https://github.com/zio/zio-json/pull/1835). In that order: the checks and the separate review come before the request.
 
+**Every PR gets a separate review, and every new version of it** (Jules, 2027-01-02): small ones, backports, other
+repositories and the PRs of contributors too. A two-line correction of https://github.com/zio/zio/pull/12114 was wrong
+twice, and only the separate review saw the second mistake (https://github.com/zio/zio/pull/12195).
+
 ## Tests: simple and written out (2026-12-28)
 
 Jules prefers simple, verbose tests over smart, concise ones: one behaviour per test, a literal input and a literal
@@ -374,6 +378,12 @@ All the tests passed in both cases.
 - **When a PR brought a regression, check everything that this PR changed.** https://github.com/zio/zio/pull/12162 fixed
   three sinks and missed `foldLeftZIO`, which https://github.com/zio/zio/pull/11734 had changed in the same way. It
   can't stop inside a chunk, so the slowdown didn't point to it, but it lost elements too.
+- **Ask what the old code guaranteed, not only if the new code does what the PR says.** The PRs behind the regressions
+  of 2.2.0 (https://github.com/zio/zio/pull/11734, https://github.com/zio/zio/pull/11869) each had a separate review and
+  an approval. Both only looked at the cases of the description. Nobody tried packed chunks, chunks made with `++`, or
+  code that blocks its thread after an interruption.
+- **Review everything that changed since the last release before publishing.** The two PRs were merged one or two days
+  before 2.2.0, and a review of the merged code found the hang the day after it. Jules doesn't want release candidates.
 - **Each release has its own ticket.** The plan of 2.2.1 doesn't go in the ticket of 2.3.0.
 - **Search the open PRs as well as the issues** before you build a fix. Somebody had already fixed the packed chunks.
 
