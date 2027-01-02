@@ -410,6 +410,26 @@ becomes `ZIO.unit`, and the producer goes on with the next element of its endles
 is out, while the groups still read their queues. Every normal program would lose elements, and a group cut short
 would look complete, because `fromQueueWithShutdown` turns a shutdown into a normal end.
 
+**Fix one operator, and the one before it can hang (2027-01-03).** An operator that hangs reads a finite source to its
+end, and this ends the fibers of the operator before it. Once it stops early, these fibers wait forever, unless the
+operator before it is fixed too. `ZStream.fromIterable(1 to 40).rechunk(1).buffer(2).flatMapPar(1)(ZStream.succeed(_))
+.take(1)`, run in an uninterruptible region, ends in 2.2.0 and hangs with only the fix of `flatMapPar`. So such fixes
+go into the same release. To find these streams, combine every two operators on finite sources with `take(1)`, and
+compare with the last release.
+
+**Something must be interruptible even when nothing is emitted (https://github.com/zio/zio/pull/12189).** With
+`.interruptible` on each offer, a source whose elements are all dropped by a `filter` gives only empty chunks, so the
+producer never offers and never stops. `.interruptible` around the whole loop over the chunk works.
+
+**`channel.run.forkIn(scope)` can't be interrupted in an uninterruptible region (2027-01-03).** `run` evaluates the
+channel on one more fiber, and waits for it in the region, so the interruption never reaches the channel and its
+`.interruptible` parts. `channel.runIn(scope).forkIn(scope)` works, because the scope interrupts that fiber itself. But
+it keeps the finalizers of the channel until `scope` closes: wrong for a channel per group, like the sink of
+`aggregateAsync`.
+
+**A pause is a wait too.** `groupedWithin(2, 1.hour)` waited the whole hour after each full group, also when the source
+was finite, because the fiber of its schedule couldn't be interrupted in its sleep.
+
 **A test on a full queue must keep it full.** `flatMapPar` empties the queue of each group into its own buffer, so
 with two elements the producer never waited and the test passed on the old code. A group that is `ZStream.never` keeps
 its queue full.
