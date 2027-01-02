@@ -434,3 +434,13 @@ Search the issues for the symptom, not only for the cause: the hang of `foreachP
 proposed as a new issue, and https://github.com/zio/zio/issues/12182 already described it. Write the program with the
 public API first, too. Two bugs that were called serious turned out to need a rare situation, and the question should
 have said so.
+
+## Look again at a PR that waits for a review (2027-01-02)
+
+A PR gets old while it waits. Seven of ours had a second look, and the code of one had been replaced on `series/2.x`:
+https://github.com/zio/zio/pull/12088 changed a `Semaphore` that https://github.com/zio/zio/pull/12050 rewrote. GitHub
+showed no conflict, because the PR targets `series/2.3.x`. So for a PR on `series/2.3.x`, also try the merge with
+`series/2.x`, and run the tests of the merged code: a test that merges without a conflict can still break.
+
+Two of our PRs changed the same comment in two ways, and one version was wrong. Search our other open PRs for the lines
+that a follow-up touches.

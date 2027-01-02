@@ -538,3 +538,10 @@ So the element is lost and the stream succeeds.
 `ZStream#timeout` doesn't wait for a pull that is still acquiring when the stream is interrupted. With
 `ZIO.acquireRelease`, this is safe: the finalizer is added in the same uninterruptible step, and a closed scope runs it
 at once. `ZChannel.acquireReleaseOutWith` registers its finalizer after the acquisition, so the resource stays open.
+
+## Functions that throw where nobody waits for them (2027-01-02, https://github.com/zio/zio/pull/12156)
+
+`groupByKey` and `mapZIOParByKey` never end when the key function throws, and neither does `ZChannel.mergeAllWith` when
+the function that merges the done values throws. 2.1.28 has this too. `fromIterableZIO` is still an `unwrap`, so it runs
+its effect before the resources opened downstream are closed, like the constructors of
+https://github.com/zio/zio/pull/12158 did.
